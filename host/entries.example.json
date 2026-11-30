@@ -1,0 +1,12 @@
+{
+  "GPT-6.2 Astra": "entries/seat01.exe",
+  "GPT-6.2 Sol": "entries/seat02.exe",
+  "Claude Fable 5.2": "entries/seat03.exe",
+  "Claude Opus 5.5": "entries/seat04.exe",
+  "Gemini 4 Neon": "entries/seat05.exe",
+  "Gemini 4 Hydrogen": "entries/seat06.exe",
+  "DeepSeek V4.1 Flash": "entries/seat07.exe",
+  "GLM 5.4": "entries/seat08.exe",
+  "Qwen4": "entries/seat09.exe",
+  "豆包 Seed": "entries/seat10.exe"
+}
