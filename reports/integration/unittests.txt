@@ -1,0 +1,38 @@
+test_capture_checksum_and_no_hard_links (test_event_admin.OrganizerTests.test_capture_checksum_and_no_hard_links) ... ok
+test_duplicate_spawn_rejected_despite_correct_game_count (test_event_admin.OrganizerTests.test_duplicate_spawn_rejected_despite_correct_game_count) ... ok
+test_fault_points_and_raw_standings (test_event_admin.OrganizerTests.test_fault_points_and_raw_standings) ... ok
+test_signed_receipt_is_idempotent_and_manual_seat_is_distinct (test_event_admin.OrganizerTests.test_signed_receipt_is_idempotent_and_manual_seat_is_distinct) ... ok
+test_every_loadout_keeps_its_numeric_hero_and_mirrors (test_hero_catalog.HeroCatalog.test_every_loadout_keeps_its_numeric_hero_and_mirrors) ... ok
+test_two_controllers_can_export_the_same_hero (test_hero_catalog.HeroCatalog.test_two_controllers_can_export_the_same_hero) ... ok
+test_current_and_modified_player_kit (test_integration.Integration.test_current_and_modified_player_kit) ... ok
+test_external_private_map_key_absent_from_packages (test_integration.Integration.test_external_private_map_key_absent_from_packages) ... ok
+test_formal_build_rejects_unverified_worker (test_integration.Integration.test_formal_build_rejects_unverified_worker) ... ok
+test_formal_device_and_evaluation_fail_closed (test_integration.Integration.test_formal_device_and_evaluation_fail_closed) ... ok
+test_cpu_accounting_and_forfeit (test_league.Tournament.test_cpu_accounting_and_forfeit) ... ok
+test_duplicate_rotations_rejected (test_league.Tournament.test_duplicate_rotations_rejected) ... ok
+test_entire_block_retake (test_league.Tournament.test_entire_block_retake) ... ok
+test_hero_mode_weights (test_league.Tournament.test_hero_mode_weights) ... ok
+test_shared_places_and_denominators (test_league.Tournament.test_shared_places_and_denominators) ... ok
+test_solo_draw_and_score_with_complete_map_pool (test_league.Tournament.test_solo_draw_and_score_with_complete_map_pool) ... ok
+test_action (test_rules.Rules.test_action) ... ok
+test_draw (test_rules.Rules.test_draw) ... ok
+test_equal_pickup_and_double_ko (test_rules.Rules.test_equal_pickup_and_double_ko) ... ok
+test_gadgets (test_rules.Rules.test_gadgets) ... ok
+test_geometry (test_rules.Rules.test_geometry) ... ok
+test_maps (test_rules.Rules.test_maps) ... ok
+test_shots_and_charge (test_rules.Rules.test_shots_and_charge) ... ok
+test_stars (test_rules.Rules.test_stars) ... ok
+test_super (test_rules.Rules.test_super) ... ok
+test_visibility (test_rules.Rules.test_visibility) ... ok
+test_batch_cli_and_replay_cli (tests.test_arena.ArenaTests.test_batch_cli_and_replay_cli) ... ok
+test_cpp_build_cache_and_match (tests.test_arena.ArenaTests.test_cpp_build_cache_and_match) ... ok
+test_exit_before_ready_preserves_match_and_replay (tests.test_arena.ArenaTests.test_exit_before_ready_preserves_match_and_replay) ... ok
+test_illegal_action_uses_fallback_for_only_that_step (tests.test_arena.ArenaTests.test_illegal_action_uses_fallback_for_only_that_step) ... ok
+test_play_cli_requires_trusted_local (tests.test_arena.ArenaTests.test_play_cli_requires_trusted_local) ... ok
+test_step_modes_and_replay (tests.test_arena.ArenaTests.test_step_modes_and_replay) ... ok
+test_terminal_faults_preserve_other_seats (tests.test_arena.ArenaTests.test_terminal_faults_preserve_other_seats) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 6.612s
+
+OK

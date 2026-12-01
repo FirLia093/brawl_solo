@@ -1,0 +1,97 @@
+[
+  {
+    "hero_id": 0,
+    "hero_name": "Fable",
+    "hero_class": "枪手",
+    "weapon_type": "西部风格双枪",
+    "asset_dir": "assets/heroes/fable",
+    "reference_path": "../pictures/fable.jpg",
+    "portrait_path": null,
+    "avatar_path": null,
+    "character_asset": null,
+    "visual_effects": {
+      "attack": "五发顺序交替的枪口闪光与弹迹",
+      "super": "开路：八发穿透强化弹迹和脆墙碎片",
+      "g1": "快装：单格弹药增加",
+      "g2": "滑步：贴地滑动拖尾",
+      "s1": "稳线：第三发起切换为高速弹迹",
+      "s2": "游射：普攻锁定期间的步行加速提示"
+    }
+  },
+  {
+    "hero_id": 1,
+    "hero_name": "豆包 Seed",
+    "hero_class": "霰弹手",
+    "weapon_type": "大口径霰弹枪",
+    "asset_dir": "assets/heroes/doubao",
+    "reference_path": "../pictures/seed.jpg",
+    "portrait_path": null,
+    "avatar_path": null,
+    "character_asset": null,
+    "visual_effects": {
+      "attack": "同刻飞出的五道扇形散弹弹迹",
+      "super": "震退：五道强化弹迹和命中后的单次击退",
+      "g1": "抢角：沿真实位移路径的贴地冲步",
+      "g2": "束口：枪口待发提示和下一次普攻的窄扇形",
+      "s1": "破势：目标减速提示",
+      "s2": "韧性：低血量受击后的短时减伤提示"
+    }
+  },
+  {
+    "hero_id": 2,
+    "hero_name": "Grok",
+    "hero_class": "掷弹兵",
+    "weapon_type": "圆形炸弹",
+    "asset_dir": "assets/heroes/grok",
+    "reference_path": "../pictures/grok.jpg",
+    "portrait_path": null,
+    "avatar_path": null,
+    "character_asset": null,
+    "visual_effects": {
+      "attack": "双投影、双落点预警与同刻双爆",
+      "super": "拆台：大型炸弹、环形爆发与脆墙裂解",
+      "g1": "短引：缩短双爆的引信和预警倒计时",
+      "g2": "弹跳鞋：短距离越墙跃步及落点反馈",
+      "s1": "宽爆：按真实半径放大双爆预警圈",
+      "s2": "轻装：打空弹药后短时步行加速提示"
+    }
+  },
+  {
+    "hero_id": 3,
+    "hero_name": "Sol",
+    "hero_class": "刺客",
+    "weapon_type": "双短刃",
+    "asset_dir": "assets/heroes/sol",
+    "reference_path": "assets/heroes/sol/reference.png",
+    "portrait_path": null,
+    "avatar_path": null,
+    "character_asset": null,
+    "visual_effects": {
+      "attack": "双刃合并为一次突进斩击反馈",
+      "super": "回锋：单道穿透刀气及施放者的有效治疗反馈",
+      "g1": "回气：推进装填进度",
+      "g2": "折返：无命中反馈的突进残影",
+      "s1": "长袭：满弹就绪提示与强化突进拖尾",
+      "s2": "止血：有效普攻命中后的自身回复提示"
+    }
+  },
+  {
+    "hero_id": 4,
+    "hero_name": "Astra",
+    "hero_class": "长弓手",
+    "weapon_type": "精灵长弓",
+    "asset_dir": "assets/heroes/astra",
+    "reference_path": "assets/heroes/astra/reference.png",
+    "portrait_path": null,
+    "avatar_path": null,
+    "character_asset": null,
+    "visual_effects": {
+      "attack": "单支高速直线箭矢",
+      "super": "换台：跳跃撤离与起跳点的着陆同步爆炸符文",
+      "g1": "推弹：近程击退箭与命中位移反馈",
+      "g2": "校准：下一支普攻箭的高速尾迹",
+      "s1": "远点：达到实际飞行距离门槛时的命中闪光",
+      "s2": "快退：短暂步行加速拖尾"
+    }
+  }
+]

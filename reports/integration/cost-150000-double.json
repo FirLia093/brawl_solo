@@ -1,0 +1,54 @@
+{
+  "cpu": "Intel(R) Core(TM) i9-14900HX",
+  "windows": [
+    10,
+    0,
+    26200,
+    9974
+  ],
+  "python": "3.12.7",
+  "binary_sha256": "7eaab775154dc5c19b072b6be6ce7fe79db546559681dd5bc56aa5eaa986b782",
+  "calibration_passed": false,
+  "runs": [
+    {
+      "added": 6,
+      "complete": 6,
+      "expected": 6,
+      "wall_seconds": 3.531117999998969,
+      "db_write_seconds": 0.02783070000441512,
+      "executor": "process",
+      "workers": 2,
+      "seats": 2,
+      "matches": 6,
+      "ticks": 6026,
+      "matches_per_second": 1.6991785604450917,
+      "ticks_per_second": 1706.541667540354,
+      "representative_replay_export_seconds": 0.06961040000169305,
+      "summed_match_phase_seconds": {
+        "game_setup": 0.0014424000110011548,
+        "seat_startup": 1.6796568999925512,
+        "init_exchange": 0.032044999999925494,
+        "observation": 0.2831318998360075,
+        "observation_json": 0.2980281000927789,
+        "pipe_and_action": 3.285990299853438,
+        "combat_engine": 0.4318861999490764,
+        "telemetry_and_tape": 0.07578920039668446,
+        "engine_step": 0.5219298997326405,
+        "replay_capture": 0.002593100485682953,
+        "game_scores": 7.049999840091914e-05,
+        "seat_cleanup": 0.1313702999977977,
+        "tape_encode_and_compress": 0.020944399999279995,
+        "match_total": 6.369598599994788
+      },
+      "faults": {},
+      "matches_mean_wall_s": 1.061599766665798,
+      "sqlite_bytes": 86016,
+      "first_replay_bytes": 22382,
+      "engine_us_per_step": 71.67046132576775,
+      "bot_mean_step_ms": 0.24296991296064302,
+      "bot_peak_commit_bytes": 577536,
+      "median_cpu_read_us": 88.73531948444685,
+      "median_seat_init_wall_ms": 4.301399996620603
+    }
+  ]
+}

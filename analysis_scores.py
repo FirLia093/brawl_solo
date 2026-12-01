@@ -19,25 +19,29 @@ def summarize(rows, results, profile):
         n = len(players)
         variant, kit, heroes, slots = decode_setup(n, row["seed"])
         for i, p in enumerate(players):
-            buckets[p["id"], n, heroes[i], row["map"]].append(p["score"])
+            score = p.get("competition_score", p["score"])
+            buckets[p["id"], n, heroes[i], row["map"]].append(score)
             faults[p["id"]] += len(p["faults"])
             group = detail[p["id"], n, heroes[i], row["map"], kit]
             group.update(p.get("metrics", {}))
             group["games"] += 1
-            group["score_sum"] += p["score"]
-            if n == 5:
-                better = sum(q["score"] > p["score"] for q in players)
-                tied = sum(q["score"] == p["score"] for q in players)
+            group["score_sum"] += score
+            if n == 5 and not p.get("forfeited", False):
+                eligible = [q["score"] for q in players if not q.get("forfeited", False)]
+                better = sum(other > p["score"] for other in eligible)
+                tied = eligible.count(p["score"])
                 group["firsts"] += max(0, min(1 - better, tied)) / tied
                 group["top_two"] += max(0, min(2 - better, tied)) / tied
             start = starts[p["id"], n, heroes[i], slots[i]]
             start["games"] += 1
-            start["score_sum"] += p["score"]
+            start["score_sum"] += score
             if n == 2:
-                duel_records[p["id"], players[1 - i]["id"]][str(p["score"])] += 1
+                duel_records[p["id"], players[1 - i]["id"]][str(score)] += 1
     members = sorted({k[0] for k in buckets})
     values = {k: mean(v) for k, v in buckets.items()}
-    maps = {n: sorted({k[3] for k in buckets if k[1] == n}) for n in (2, 5)}
+    modes = (2,) if profile == "solo" else (2, 5)
+    maps = {n: sorted({k[3] for k in buckets if k[1] == n}) for n in modes}
+    mode_by_map = {m: n for n in modes for m in maps[n]}
 
     def aggregate(name, n, hero):
         return mean(values[name, n, hero, m] for m in maps[n])
@@ -47,22 +51,15 @@ def summarize(rows, results, profile):
     for name in members:
         cards = []
         for h in range(5):
-            d, s = (aggregate(name, n, h) for n in (2, 5))
-            cards.append(
-                dict(
-                    hero=HEROES[h].name,
-                    duel=d,
-                    survival=s,
-                    total=(d + s) / 2,
-                    games={str(n): sum(len(buckets[name, n, h, m]) for m in maps[n]) for n in (2, 5)},
-                )
-            )
-        d, s = (mean(c[k] for c in cards) for k in ("duel", "survival"))
-        total[name] = dict(
-            name=name, duel=d, survival=s, total=(d + s) / 2, heroes=cards, faults=faults[name]
-        )
+            scores = {"duel": aggregate(name, 2, h)}
+            if 5 in modes:
+                scores["survival"] = aggregate(name, 5, h)
+            cards.append(dict(hero=HEROES[h].name, **scores, total=mean(scores.values()),
+                              games={str(n): sum(len(buckets[name, n, h, m]) for m in maps[n]) for n in modes}))
+        totals = {key: mean(card[key] for card in cards) for key in ("duel", "survival", "total") if key in cards[0]}
+        total[name] = dict(name=name, **totals, heroes=cards, faults=faults[name])
         vectors[name] = {
-            m: mean(values[name, n, h, m] for h in range(5)) for n in (2, 5) for m in maps[n]
+            m: mean(values[name, n, h, m] for h in range(5)) for n in modes for m in maps[n]
         }
     ranking = sorted(total.values(), key=lambda p: -p["total"])
     for entry in ranking:
@@ -71,7 +68,7 @@ def summarize(rows, results, profile):
     omit_map = []
     if profile != "demo":
         rng = Random(2401)
-        strata = [
+        strata = [maps[2]] if profile == "solo" else [
             [m for m in maps[n] if MAPS[m]["category"] == cat]
             for n in (2, 5)
             for cat in ("open", "walls", "grass")
@@ -84,7 +81,7 @@ def summarize(rows, results, profile):
                 samples[n].append(mean(vectors[n][m] for m in selected))
                 for h in range(5):
                     hero_samples[n, h].append(
-                        sum(values[n, 2 if j < 6 else 5, h, m] for j, m in enumerate(selected))
+                        sum(values[n, mode_by_map[m], h, m] for m in selected)
                         / len(selected)
                     )
 
@@ -96,7 +93,7 @@ def summarize(rows, results, profile):
             total[n]["map_bootstrap95"] = interval(samples[n])
             for h, card in enumerate(total[n]["heroes"]):
                 card["map_bootstrap95"] = interval(hero_samples[n, h])
-                card["independent_maps"] = len(maps[2]) + len(maps[5])
+                card["independent_maps"] = len(mode_by_map)
         for a, b in zip(ranking, ranking[1:]):
             gaps.append(
                 dict(

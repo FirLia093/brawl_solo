@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "stage": "第一期镜像 Solo 开发",
+  "status": "waiting",
+  "start": null,
+  "deadline": null,
+  "paused_at": null,
+  "ended_at": null,
+  "paused_seconds": 0,
+  "extra_seconds": 0
+}

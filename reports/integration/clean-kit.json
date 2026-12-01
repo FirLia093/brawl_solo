@@ -1,0 +1,72 @@
+{
+  "checks": {
+    "games": 120,
+    "mode": "fast",
+    "steps": 42216,
+    "faults": [],
+    "replays_verified": 120,
+    "maps": [
+      "solo_m01",
+      "solo_m02",
+      "solo_m03"
+    ]
+  },
+  "batch": {
+    "games": 40,
+    "mode": "fast",
+    "steps": 4292,
+    "faults": [],
+    "replays_verified": 0,
+    "maps": [
+      "solo_m01"
+    ]
+  },
+  "compared": {
+    "games": 6,
+    "mode": "fast",
+    "steps": 4120,
+    "faults": [],
+    "replays_verified": 0,
+    "maps": [
+      "solo_m01",
+      "solo_m02",
+      "solo_m03"
+    ]
+  },
+  "seat-legal": {
+    "games": 1,
+    "mode": "formal",
+    "steps": 1100,
+    "faults": [],
+    "replays_verified": 0,
+    "maps": [
+      "solo_m01"
+    ]
+  },
+  "seat-overbudget": {
+    "games": 1,
+    "mode": "formal",
+    "steps": 693,
+    "faults": [
+      {
+        "tick": 0,
+        "code": "cpu_timeout",
+        "terminal": true
+      }
+    ],
+    "replays_verified": 0,
+    "maps": [
+      "solo_m01"
+    ]
+  },
+  "calibrations": [
+    {
+      "file": "integrated-cpu.json",
+      "passed": false
+    },
+    {
+      "file": "idle-cpu.json",
+      "passed": true
+    }
+  ]
+}

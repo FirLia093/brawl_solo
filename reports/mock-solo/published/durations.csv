@@ -1,0 +1,4 @@
+﻿scope,stats
+overall,"{""samples"": 160, ""mean"": 23.3175, ""p95"": 40.65, ""max"": 40.65}"
+solo_m01,"{""samples"": 80, ""mean"": 5.985, ""p95"": 9.9, ""max"": 9.9}"
+solo_m02,"{""samples"": 80, ""mean"": 40.65, ""p95"": 40.65, ""max"": 40.65}"

@@ -1,0 +1,428 @@
+{
+  "seats": [
+    "navigator",
+    "tracker"
+  ],
+  "total": {
+    "games": 1440,
+    "draws": 480,
+    "duration_seconds": 9.455069444444444,
+    "no_hits": 18,
+    "first_hit_median_s": 2.3,
+    "first_hit_samples": 1422,
+    "storm_damage_fraction": 0.024159133640461253,
+    "navigator_score_by_spawn": [
+      41.388888888888886,
+      46.80555555555556
+    ],
+    "orbit_candidates": 0
+  },
+  "maps": {
+    "solo_m01": {
+      "games": 240,
+      "draws": 84,
+      "duration_seconds": 7.58375,
+      "no_hits": 0,
+      "first_hit_median_s": 1.95,
+      "first_hit_samples": 240,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        41.666666666666664,
+        44.166666666666664
+      ],
+      "orbit_candidates": 0
+    },
+    "solo_m02": {
+      "games": 240,
+      "draws": 87,
+      "duration_seconds": 10.601458333333333,
+      "no_hits": 8,
+      "first_hit_median_s": 2.6,
+      "first_hit_samples": 232,
+      "storm_damage_fraction": 0.04958381389119621,
+      "navigator_score_by_spawn": [
+        37.083333333333336,
+        50.833333333333336
+      ],
+      "orbit_candidates": 0
+    },
+    "solo_m03": {
+      "games": 240,
+      "draws": 84,
+      "duration_seconds": 9.919583333333334,
+      "no_hits": 2,
+      "first_hit_median_s": 2.2,
+      "first_hit_samples": 238,
+      "storm_damage_fraction": 0.023500445062038217,
+      "navigator_score_by_spawn": [
+        44.583333333333336,
+        46.25
+      ],
+      "orbit_candidates": 0
+    },
+    "solo_m04": {
+      "games": 240,
+      "draws": 51,
+      "duration_seconds": 11.134791666666667,
+      "no_hits": 8,
+      "first_hit_median_s": 2.4,
+      "first_hit_samples": 232,
+      "storm_damage_fraction": 0.048038418754814835,
+      "navigator_score_by_spawn": [
+        38.75,
+        45.0
+      ],
+      "orbit_candidates": 0
+    },
+    "solo_m05": {
+      "games": 240,
+      "draws": 98,
+      "duration_seconds": 8.383541666666666,
+      "no_hits": 0,
+      "first_hit_median_s": 2.65,
+      "first_hit_samples": 240,
+      "storm_damage_fraction": 0.015078804012705255,
+      "navigator_score_by_spawn": [
+        47.083333333333336,
+        45.416666666666664
+      ],
+      "orbit_candidates": 0
+    },
+    "solo_m06": {
+      "games": 240,
+      "draws": 76,
+      "duration_seconds": 9.107291666666667,
+      "no_hits": 0,
+      "first_hit_median_s": 2.05,
+      "first_hit_samples": 240,
+      "storm_damage_fraction": 0.008280504862953406,
+      "navigator_score_by_spawn": [
+        39.166666666666664,
+        49.166666666666664
+      ],
+      "orbit_candidates": 0
+    }
+  },
+  "by_hero_and_kit": [
+    {
+      "hero": 0,
+      "kit": 0,
+      "games": 72,
+      "draws": 1,
+      "duration_seconds": 10.065277777777778,
+      "no_hits": 1,
+      "first_hit_median_s": 2.15,
+      "first_hit_samples": 71,
+      "storm_damage_fraction": 0.028727862647019063,
+      "navigator_score_by_spawn": [
+        29.166666666666668,
+        22.22222222222222
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 0,
+      "kit": 1,
+      "games": 72,
+      "draws": 5,
+      "duration_seconds": 8.9,
+      "no_hits": 0,
+      "first_hit_median_s": 2.2,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        8.333333333333334,
+        15.277777777777779
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 0,
+      "kit": 2,
+      "games": 72,
+      "draws": 3,
+      "duration_seconds": 9.705555555555556,
+      "no_hits": 1,
+      "first_hit_median_s": 2.15,
+      "first_hit_samples": 71,
+      "storm_damage_fraction": 0.01820137337635476,
+      "navigator_score_by_spawn": [
+        29.166666666666668,
+        25.0
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 0,
+      "kit": 3,
+      "games": 72,
+      "draws": 1,
+      "duration_seconds": 8.488194444444444,
+      "no_hits": 0,
+      "first_hit_median_s": 2.2,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        18.055555555555557,
+        22.22222222222222
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 1,
+      "kit": 0,
+      "games": 72,
+      "draws": 59,
+      "duration_seconds": 7.975694444444445,
+      "no_hits": 4,
+      "first_hit_median_s": 2.175,
+      "first_hit_samples": 68,
+      "storm_damage_fraction": 0.056678314540629465,
+      "navigator_score_by_spawn": [
+        52.77777777777778,
+        51.388888888888886
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 1,
+      "kit": 1,
+      "games": 72,
+      "draws": 40,
+      "duration_seconds": 8.488194444444444,
+      "no_hits": 4,
+      "first_hit_median_s": 2.175,
+      "first_hit_samples": 68,
+      "storm_damage_fraction": 0.05674236322325475,
+      "navigator_score_by_spawn": [
+        40.27777777777778,
+        37.5
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 1,
+      "kit": 2,
+      "games": 72,
+      "draws": 44,
+      "duration_seconds": 7.698611111111111,
+      "no_hits": 4,
+      "first_hit_median_s": 2.175,
+      "first_hit_samples": 68,
+      "storm_damage_fraction": 0.058833794530451476,
+      "navigator_score_by_spawn": [
+        54.166666666666664,
+        54.166666666666664
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 1,
+      "kit": 3,
+      "games": 72,
+      "draws": 42,
+      "duration_seconds": 8.322916666666666,
+      "no_hits": 4,
+      "first_hit_median_s": 2.175,
+      "first_hit_samples": 68,
+      "storm_damage_fraction": 0.05753431336697628,
+      "navigator_score_by_spawn": [
+        47.22222222222222,
+        50.0
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 2,
+      "kit": 0,
+      "games": 72,
+      "draws": 8,
+      "duration_seconds": 6.723611111111111,
+      "no_hits": 0,
+      "first_hit_median_s": 2.4,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        58.333333333333336,
+        69.44444444444444
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 2,
+      "kit": 1,
+      "games": 72,
+      "draws": 4,
+      "duration_seconds": 7.75625,
+      "no_hits": 0,
+      "first_hit_median_s": 2.4,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        72.22222222222223,
+        80.55555555555556
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 2,
+      "kit": 2,
+      "games": 72,
+      "draws": 8,
+      "duration_seconds": 6.7034722222222225,
+      "no_hits": 0,
+      "first_hit_median_s": 2.4,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        86.11111111111111,
+        80.55555555555556
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 2,
+      "kit": 3,
+      "games": 72,
+      "draws": 12,
+      "duration_seconds": 7.08125,
+      "no_hits": 0,
+      "first_hit_median_s": 2.4,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        84.72222222222223,
+        87.5
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 3,
+      "kit": 0,
+      "games": 72,
+      "draws": 44,
+      "duration_seconds": 6.179166666666666,
+      "no_hits": 0,
+      "first_hit_median_s": 2.35,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        54.166666666666664,
+        48.611111111111114
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 3,
+      "kit": 1,
+      "games": 72,
+      "draws": 61,
+      "duration_seconds": 5.566666666666666,
+      "no_hits": 0,
+      "first_hit_median_s": 2.35,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        43.05555555555556,
+        41.666666666666664
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 3,
+      "kit": 2,
+      "games": 72,
+      "draws": 57,
+      "duration_seconds": 7.633333333333333,
+      "no_hits": 0,
+      "first_hit_median_s": 2.35,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        43.05555555555556,
+        50.0
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 3,
+      "kit": 3,
+      "games": 72,
+      "draws": 63,
+      "duration_seconds": 6.656944444444444,
+      "no_hits": 0,
+      "first_hit_median_s": 2.35,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        41.666666666666664,
+        45.833333333333336
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 4,
+      "kit": 0,
+      "games": 72,
+      "draws": 8,
+      "duration_seconds": 15.455555555555556,
+      "no_hits": 0,
+      "first_hit_median_s": 2.075,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.03289160576149878,
+      "navigator_score_by_spawn": [
+        9.722222222222221,
+        31.944444444444443
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 4,
+      "kit": 1,
+      "games": 72,
+      "draws": 4,
+      "duration_seconds": 16.846527777777776,
+      "no_hits": 0,
+      "first_hit_median_s": 2.075,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.04733018227316736,
+      "navigator_score_by_spawn": [
+        13.88888888888889,
+        25.0
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 4,
+      "kit": 2,
+      "games": 72,
+      "draws": 7,
+      "duration_seconds": 15.681944444444445,
+      "no_hits": 0,
+      "first_hit_median_s": 2.075,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.04741786102615957,
+      "navigator_score_by_spawn": [
+        19.444444444444443,
+        48.611111111111114
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 4,
+      "kit": 3,
+      "games": 72,
+      "draws": 9,
+      "duration_seconds": 17.17222222222222,
+      "no_hits": 0,
+      "first_hit_median_s": 2.075,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.061944980069917895,
+      "navigator_score_by_spawn": [
+        22.22222222222222,
+        48.611111111111114
+      ],
+      "orbit_candidates": 0
+    }
+  ]
+}

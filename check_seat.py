@@ -2,33 +2,34 @@
 
 import argparse
 from time import perf_counter
-from contextlib import ExitStack
 from pathlib import Path
 import arena
 from ai_arena.runner import Artifact
-from ai_arena.referee import Match, Player, Limits, play
+from ai_arena.referee import Match, Player
 from ai_arena.registry import load_game
-from isolated import wrap
+from cpu_policy import Calibration
+from isolated import play_official
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sample", type=Path)
+    parser.add_argument("--calibration", type=Path, required=True)
+    parser.add_argument("--with-survival", action="store_true")
     args = parser.parse_args()
-    for mode, count in (("duel", 2), ("survival", 5)):
+    calibration = Calibration(args.calibration)
+    sample = Artifact.read(args.sample)
+    cases = [("solo_m01", 2)]
+    if args.with_survival:
+        cases.append(("practice_survival_open", 5))
+    for map_id, count in cases:
         start = perf_counter()
-        with ExitStack() as stack:
-            sample = Artifact.read(args.sample)
-            match = Match(
-                load_game("brawl_solo", ["adapter"]),
-                "practice_" + mode + "_open",
-                0,
-                tuple(Player(str(i), stack.enter_context(wrap(sample))) for i in range(count)),
-                Limits(5000, 250),
-            )
-            result, _ = play(match)
+        match = Match(load_game("brawl_solo", ["adapter"]), map_id, 0,
+                      tuple(Player(str(i), sample) for i in range(count)))
+        slot, = calibration.slots(count, 1)
+        result, _ = play_official(match, slot)
         for p in result["players"]:
             if p["faults"]:
                 raise SystemExit(f"seat {p['seat']}: {p['faults']} {p.get('stderr_tail','')}")
         print(
-            f"Isolated native {mode}: {result['steps']} ticks, zero faults, {perf_counter()-start:.2f} s."
+            f"Isolated native {map_id}: {result['steps']} ticks, zero faults, {perf_counter()-start:.2f} s."
         )

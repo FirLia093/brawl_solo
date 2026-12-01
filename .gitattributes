@@ -1,0 +1,3 @@
+# Rule, SDK, map and replay identities bind the original file bytes.
+# Keep checkout independent of the developer's core.autocrlf setting.
+* -text

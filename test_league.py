@@ -6,12 +6,16 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from analysis_scores import summarize
 from diagnostics import indicators
 from league import audit, connect, encode, seal, unpack
 from retake import prepare
 from schedule import draw
+from maps import MAPS
+from isolated import CpuBudget, apply_forfeits
+from ai_arena.runner import BotFault
 
 
 def tied_results(rows):
@@ -20,6 +24,32 @@ def tied_results(rows):
 
 
 class Tournament(unittest.TestCase):
+    def test_solo_draw_and_score_with_complete_map_pool(self):
+        public = MAPS["solo_m01"]
+        with patch.dict(MAPS, {f"solo_m{i:02d}": public for i in (4, 5, 6)}):
+            rows = draw("solo-audit", "solo")
+            self.assertEqual(audit(rows, "solo"), dict(duel=64800, survival=0, groups=0, matches=64800))
+            report = summarize(rows, tied_results(rows), "solo")
+            self.assertTrue(all(r["total"] == r["duel"] == 50 for r in report["standings"]))
+
+    def test_cpu_accounting_and_forfeit(self):
+        budget = CpuBudget(100, 1)
+        budget.account(800, 10)
+        budget.account(900, 2)
+        budget.account(1900, 11)
+        with self.assertRaises(BotFault) as fault:
+            budget.account(2901, 11)
+        self.assertEqual(fault.exception.code, "cpu_timeout")
+        self.assertTrue(fault.exception.terminal)
+        self.assertEqual(budget.summary()["init_cpu_ms"], 8)
+        self.assertEqual(budget.summary()["cpu_timeouts"], 1)
+        result = dict(players=[dict(score=100, faults=[{"terminal": True}]), dict(score=0, faults=[])])
+        apply_forfeits(result)
+        self.assertEqual([p["competition_score"] for p in result["players"]], [0, 100])
+        result["players"][1]["faults"].append({"terminal": True})
+        apply_forfeits(result)
+        self.assertEqual([p["competition_rank"] for p in result["players"]], [None, None])
+
     def test_shared_places_and_denominators(self):
         rows = draw("equal-policies", "demo")
         report = summarize(rows, tied_results(rows), "demo")

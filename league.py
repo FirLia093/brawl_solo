@@ -1,15 +1,17 @@
 """Organizer CLI: seal a draw, run resumable batches, score and replay."""
 
 import argparse
-from contextlib import ExitStack
+from contextlib import closing
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, wait
 from dataclasses import replace
+from functools import lru_cache
 import gzip
 import json
 from pathlib import Path
 import secrets
 import sqlite3
+from time import perf_counter
 import zlib
 
 import arena
@@ -19,10 +21,10 @@ from ai_arena.referee import Match, Player, play, Limits
 from ai_arena.runner import Artifact
 from analysis_scores import summarize
 from rules import decode_setup
-from schedule import ROSTER, draw
-from maps import MAPS
+from schedule import ROSTER, VARIANTS, draw, map_pools
 from telemetry import Telemetry
-from isolated import wrap, SOURCE
+from cpu_policy import Calibration
+from isolated import EXECUTION, InfrastructureFailure, WALL_LIMITS, apply_forfeits, play_official
 
 
 def host_fingerprints():
@@ -30,6 +32,11 @@ def host_fingerprints():
     files = (
         "isolated.py",
         "windows_seat.py",
+        "cpu_policy.py",
+        "cpu_calibrate.py",
+        "build_native.cmd",
+        "retake.py",
+        "MAP_MANIFEST.json",
         "telemetry.py",
         "analysis_scores.py",
         "diagnostics.py",
@@ -54,12 +61,8 @@ def audit(rows, profile):
     duel_sides = set()
     table_cells = set()
     from itertools import combinations
-    prefix = "practice" if profile == "demo" else "league"
-    maps = {n: sorted(m for m, layout in MAPS.items()
-                      if m.startswith(prefix) and len(layout["spawns"]) == n) for n in (2,5)}
-    if profile == "demo":
-        maps = {n: names[:1] for n, names in maps.items()}
-    duel_variants, survival_variants = {"demo": (1, 1), "reduced": (3, 2), "full": (6, 3)}[profile]
+    maps = map_pools(profile)
+    duel_variants, survival_variants = VARIANTS[profile]
     variants = {2: duel_variants, 5: survival_variants}
 
     for row in rows:
@@ -77,6 +80,8 @@ def audit(rows, profile):
         if n == 5:
             groups.add(group)
         else:
+            if heroes[0] != heroes[1]:
+                raise ValueError("a mirror duel requires matching heroes")
             side_key = (group, row["map"], var, kit, heroes[0], slots[seats.index(group[0])])
             if side_key in duel_sides:
                 raise ValueError("duplicate side in a duel pair")
@@ -91,10 +96,11 @@ def audit(rows, profile):
                 table_cells.add(entry)
             appearances[n, name] += 1
             cells[n, name, row["map"], var, kit, hero, slot] += 1
-    expected = {"full": (64800, 64800), "reduced": (32400, 43200), "demo": (100, 50)}[profile]
+    expected = {"full": (64800, 64800), "reduced": (32400, 43200), "demo": (100, 50),
+                "solo": (64800, 0)}[profile]
     if (modes[2], modes[5]) != expected:
         raise ValueError("incorrect mode totals")
-    for n in (2, 5):
+    for n in modes:
         if len({appearances[n, name] for name in ROSTER}) != 1:
             raise ValueError("unequal appearances")
         subset = [v for k, v in cells.items() if k[0] == n]
@@ -106,7 +112,7 @@ def audit(rows, profile):
         pair_counts = [v for (mode, _), v in pairs.items() if mode == n]
         if profile != "demo" and (len(pair_counts) != 45 or len(set(pair_counts)) != 1):
             raise ValueError("unequal opponent exposure")
-    if profile != "demo" and len(groups) != 252:
+    if profile in ("full", "reduced") and len(groups) != 252:
         raise ValueError("missing survival group")
     return dict(duel=modes[2], survival=modes[5], groups=len(groups), matches=len(rows))
 
@@ -133,7 +139,11 @@ def seal(args):
 def unpack(path):
     data = gzip.decompress(path.read_bytes())
     doc = json.loads(data)
-    audit(doc["rows"], doc["profile"])
+    if doc.get("version") == 3:
+        from event_admin.solo import audit_solo
+        audit_solo(doc)
+    else:
+        audit(doc["rows"], doc["profile"])
     return doc, sha256(data)
 
 
@@ -144,6 +154,7 @@ def connect(path):
     conn.execute(
         "CREATE TABLE IF NOT EXISTS games (id TEXT PRIMARY KEY,result BLOB NOT NULL,tape BLOB NOT NULL)"
     )
+    conn.execute("CREATE TABLE IF NOT EXISTS incidents (id TEXT PRIMARY KEY, detected_utc TEXT NOT NULL, reason TEXT NOT NULL)")
     return conn
 
 
@@ -154,107 +165,184 @@ def identity(conn):
     return json.loads(row[0])
 
 
+@lru_cache(maxsize=1)
+def registered_game():
+    return load_game("brawl_solo", ["adapter"])
+
+
+def evaluate(row, artifacts, limits, slot):
+    match_started = perf_counter()
+    registered = registered_game()
+    tape = []
+    timings = {}
+
+    def recorded(name, seed, count):
+        nonlocal telemetry
+        game = registered.create(name, seed, count)
+        telemetry = Telemetry(game)
+        step = game.step
+
+        def advance(actions):
+            start = perf_counter()
+            tape.append([[i, a] for i, a in actions.items()])
+            telemetry.before()
+            before = perf_counter()
+            events = step(actions)
+            after = perf_counter()
+            telemetry.after(events)
+            timings["combat_engine"] = timings.get("combat_engine", 0) + after - before
+            timings["telemetry_and_tape"] = timings.get("telemetry_and_tape", 0) + (before - start) + (perf_counter() - after)
+            return events
+
+        game.step = advance
+        return game
+
+    telemetry = None
+    match = Match(replace(registered, create=recorded), row["map"], row["seed"],
+                  tuple(Player(name, artifacts[name]) for name in row["seats"]), limits, row["id"])
+    if slot is None:
+        result, _ = play(match, timings=timings)
+    else:
+        result, _ = play_official(match, slot, timings=timings)
+    for player, metrics in zip(result["players"], telemetry.finish(), strict=True):
+        player["metrics"] = metrics
+    start = perf_counter()
+    compressed = zlib.compress(encode(tape).encode(), 3)
+    timings["tape_encode_and_compress"] = perf_counter() - start
+    result["referee_wall_seconds"] = timings
+    timings["match_total"] = perf_counter() - match_started
+    return row["id"], encode(result), compressed
+
+
+def _initialize_worker(artifacts, limits):
+    global _artifacts, _limits
+    _artifacts, _limits = artifacts, limits
+
+
+def _evaluate(row, slot):
+    if any(_artifacts[name] is None for name in row["seats"]):
+        result = dict(match_id=row["id"], map=row["map"], seed=row["seed"],
+                      engine_sha256=registered_game().fingerprint, steps=None,
+                      result_version=1, ruling="entrant_forfeit", players=[])
+        for name in row["seats"]:
+            artifact = _artifacts[name]
+            result["players"].append(dict(id=name, sha256=artifact.digest if artifact else None,
+                                          score=0, faults=[] if artifact else [dict(code="entrant_forfeit", terminal=True)]))
+        apply_forfeits(result)
+        return row["id"], encode(result), b""
+    return evaluate(row, _artifacts, _limits, slot)
+
+
 def run(args):
     doc, digest = unpack(args.schedule)
     paths = json.loads(args.players.read_text(encoding="utf-8-sig"))
-    if set(paths) != set(ROSTER):
-        raise ValueError("the roster must contain all ten registered IDs")
-    artifacts = {name: Artifact.read(args.players.parent / path) for name, path in paths.items()}
+    modern = doc.get("version") == 3
+    if set(paths) != set(doc["roster"] if modern else ROSTER):
+        raise ValueError("artifact roster differs from the sealed roster")
+    if modern and not getattr(args, "event_identity", None):
+        raise ValueError("use the organizer CLI to evaluate a v3 event")
+    artifacts = {name: Artifact.read(args.players.parent / path) if path is not None or not modern else None
+                 for name, path in paths.items()}
     isolated = args.isolated_windows
-    execution = "windows-appcontainer" if isolated else "trusted-local"
-    registered = load_game("brawl_solo", ["adapter"])
-    if doc.get("version") == 2 and (
+    execution = EXECUTION if isolated else "trusted-local"
+    registered = registered_game()
+    if doc.get("version") in (2, 3) and (
         doc["rules"] != registered.fingerprint or doc["host"] != host_fingerprints()
     ):
         raise ValueError("the sealed rules or organizer implementation changed")
-    if isolated and doc.get("version") != 2:
-        raise ValueError("isolated matches require the rule-bound v2 schedule")
-    conn = connect(args.db)
+    if isolated and doc.get("version") not in (2, 3):
+        raise ValueError("isolated matches require a rule-bound schedule")
     limits = Limits(args.init_ms, args.step_ms)
+    if isolated and (args.calibration is None or limits != WALL_LIMITS):
+        raise ValueError("isolated matches require --calibration and the fixed formal wall-clock limits")
+    if not isolated and args.calibration is not None:
+        raise ValueError("--calibration applies to isolated matches")
+    executor = args.executor or ("process" if isolated else "thread")
+    calibration = Calibration(args.calibration) if isolated else None
+    width = max(len(row["seats"]) for row in doc["rows"])
+    slots = calibration.slots(width, args.workers) if isolated else [None] * args.workers
     ident = dict(
         schedule=digest,
         engine=registered.fingerprint,
-        players={k: v.digest for k, v in artifacts.items()},
+        players={k: v.digest if v else None for k, v in artifacts.items()},
         wall_ms=[limits.init_ms, limits.step_ms],
         execution=execution,
-        broker_sha256=sha256(SOURCE.read_bytes()) if isolated else None,
     )
+    if isolated:
+        ident.update(calibration_sha256=sha256(encode(calibration.document).encode()),
+                     cpu_slots=slots, executor=executor, host=doc["host"])
+        # JSON represents the slot tuples as lists.
+        ident = json.loads(encode(ident))
+    else:
+        ident["broker_sha256"] = None  # Maintain trusted-local database identity.
+    if modern:
+        ident["event_binding"] = args.event_identity
+    from event_admin.common import database
+    args.db.parent.mkdir(parents=True, exist_ok=True)
+    with database(args.db.with_suffix(".writer-lock.sqlite"), True), closing(connect(args.db)) as conn:
+        return _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor)
+
+
+def _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor):
     with conn:
         conn.execute("BEGIN IMMEDIATE")
         if not conn.execute("SELECT 1 FROM run").fetchone():
             conn.execute("INSERT INTO run VALUES (?)", (encode(ident),))
         if identity(conn) != ident:
             raise ValueError("run identity changed; choose another database")
+    if (incident := conn.execute("SELECT id,reason FROM incidents ORDER BY detected_utc LIMIT 1").fetchone()):
+        raise InfrastructureFailure(f"unresolved incident for {incident[0]}: {incident[1]}")
     existing = {x[0] for x in conn.execute("SELECT id FROM games")}
-    jobs = [row for row in doc["rows"] if row["id"] not in existing]
+    jobs = [(i % len(slots), row) for i, row in enumerate(doc["rows"]) if row["id"] not in existing]
     if args.limit is not None:
         jobs = jobs[: args.limit]
 
-    def one(row):
-        tape = []
-        telemetry = None
-
-        def recorded(name, seed, count):
-            nonlocal telemetry
-            game = registered.create(name, seed, count)
-            telemetry = Telemetry(game)
-            step = game.step
-
-            def advance(actions):
-                tape.append([[i, a] for i, a in actions.items()])
-                telemetry.before()
-                events = step(actions)
-                telemetry.after(events)
-                return events
-
-            game.step = advance
-            return game
-
-        with ExitStack() as stack:
-            players = tuple(
-                Player(n, stack.enter_context(wrap(artifacts[n])) if isolated else artifacts[n])
-                for n in row["seats"]
-            )
-            result, _ = play(
-                Match(
-                    replace(registered, create=recorded),
-                    row["map"],
-                    row["seed"],
-                    players,
-                    limits,
-                    row["id"],
-                )
-            )
-        result["execution"] = execution
-        if isolated:
-            result["cpu_turn_ms"] = 10
-            result["cpu_quantization_allowance_ms"] = 16
-            result["memory_mib"] = 256
-            for player in result["players"]:
-                if "BRAWL_HOST_FAILURE" in player.get("stderr_tail", "") or any(
-                    f["code"] == "start_failed" for f in player["faults"]
-                ):
-                    raise RuntimeError("isolated seat failed to start: " + player.get("stderr_tail", ""))
-                player["sha256"] = artifacts[player["id"]].digest
-                player["kind"] = "native"
-                if "BRAWL_CPU_LIMIT" in player.get("stderr_tail", "") and player["faults"]:
-                    player["faults"][-1]["code"] = "cpu_limit"
-        for player, metrics in zip(result["players"], telemetry.finish(), strict=True):
-            player["metrics"] = metrics
-        return row["id"], encode(result), zlib.compress(encode(tape).encode(), 3)
-
     added = 0
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for offset in range(0, len(jobs), args.workers * 4):
-            for answer in pool.map(one, jobs[offset : offset + args.workers * 4]):
-                with conn:
-                    conn.execute("INSERT INTO games VALUES (?,?,?)", answer)
-                added += 1
-    return dict(added=added, complete=len(existing) + added, expected=len(doc["rows"]))
+    db_seconds = 0.0
+    started = perf_counter()
+    partitions = [[] for _ in slots]
+    for index, row in jobs:
+        partitions[index].append(row)
+    pending = [iter(rows) for rows in partitions]
+    pool_type = ProcessPoolExecutor if executor == "process" else ThreadPoolExecutor
+    with pool_type(max_workers=args.workers, initializer=_initialize_worker, initargs=(artifacts, limits)) as pool:
+        running = {}
+
+        def submit(index):
+            if (row := next(pending[index], None)) is not None:
+                running[pool.submit(_evaluate, row, slots[index])] = (index, row["id"])
+
+        for index in range(len(slots)):
+            submit(index)
+        while running:
+            done, _ = wait(running, return_when=FIRST_COMPLETED)
+            in_flight = sorted(match_id for _, match_id in running.values())
+            answers = []
+            for task in done:
+                index, match_id = running.pop(task)
+                try:
+                    answers.append((index, task.result()))
+                except Exception as exc:
+                    # Include every uncommitted in-flight match in an unknown host failure.
+                    with conn:
+                        conn.executemany("INSERT OR IGNORE INTO incidents VALUES (?,datetime('now'),?)",
+                                         ((mid, f"{type(exc).__name__}: {exc}") for mid in in_flight))
+                    raise InfrastructureFailure(f"run paused at {match_id}: {exc}") from exc
+            before = perf_counter()
+            with conn:
+                conn.executemany("INSERT INTO games VALUES (?,?,?)", (answer for _, answer in answers))
+            db_seconds += perf_counter() - before
+            added += len(answers)
+            for index, _ in answers:
+                submit(index)
+    return dict(added=added, complete=len(existing) + added, expected=len(doc["rows"]),
+                wall_seconds=perf_counter() - started, db_write_seconds=db_seconds)
 
 
 def score(args):
     doc, digest = unpack(args.schedule)
+    if doc.get("version") == 3:
+        raise ValueError("use the organizer CLI to export and verify v3 results")
     conn = connect(args.db)
     info = identity(conn)
     if info["schedule"] != digest:
@@ -279,6 +367,12 @@ def score(args):
                 (n, info["players"][n]) for n in row["seats"]
             ]:
                 raise ValueError("entrant mismatch")
+            if info["execution"] == EXECUTION:
+                fields = ("forfeited", "competition_score", "competition_rank")
+                stored = [tuple(p[key] for key in fields) for p in r["players"]]
+                apply_forfeits(r)
+                if stored != [tuple(p[key] for key in fields) for p in r["players"]]:
+                    raise ValueError("adjudicated result mismatch")
             yield r
 
     report = summarize(doc["rows"], results(), doc["profile"])
@@ -290,11 +384,13 @@ def score(args):
 
 
 def replay(args):
-    conn = connect(args.db)
-    record = conn.execute("SELECT result,tape FROM games WHERE id=?", (args.id,)).fetchone()
+    with closing(connect(args.db)) as conn:
+        record = conn.execute("SELECT result,tape FROM games WHERE id=?", (args.id,)).fetchone()
     if not record:
         raise ValueError("unknown match")
     result = json.loads(record[0])
+    if result.get("ruling") == "entrant_forfeit":
+        raise ValueError("administratively resolved match has no replay")
     registered = load_game("brawl_solo", ["adapter"])
     if result["engine_sha256"] != registered.fingerprint:
         raise ValueError("rules fingerprint mismatch")
@@ -321,7 +417,7 @@ def main():
     subs = cli.add_subparsers(dest="cmd", required=True)
     seal_cmd = subs.add_parser("seal")
     seal_cmd.add_argument("output", type=Path)
-    seal_cmd.add_argument("--profile", choices=["demo", "full", "reduced"], default="full")
+    seal_cmd.add_argument("--profile", choices=VARIANTS, default="full")
     seal_cmd.add_argument("--key")
     for name in ("check", "run", "score"):
         cmd = subs.add_parser(name)
@@ -334,6 +430,8 @@ def main():
             backend.add_argument("--trusted-local", action="store_true")
             backend.add_argument("--isolated-windows", action="store_true")
             cmd.add_argument("--workers", type=int, default=1)
+            cmd.add_argument("--calibration", type=Path)
+            cmd.add_argument("--executor", choices=["thread", "process"])
             cmd.add_argument("--limit", type=int)
             cmd.add_argument("--init-ms", type=int, default=2000)
             cmd.add_argument("--step-ms", type=int, default=250)
@@ -344,11 +442,13 @@ def main():
     cmd.add_argument("id")
     cmd.add_argument("output", type=Path)
     args = cli.parse_args()
+    if args.cmd in ("seal", "run"):
+        cli.error("archived v2 scheduling/execution is disabled; create or rehearse a Solo event with event_admin")
     if getattr(args, "workers", 1) < 1 or (getattr(args, "limit", None) is not None and args.limit < 0):
         cli.error("invalid batch size")
     if args.cmd == "check":
         doc, digest = unpack(args.schedule)
-        result = audit(doc["rows"], doc["profile"]) | dict(commitment=digest)
+        result = (dict(matches=len(doc["rows"])) if doc.get("version") == 3 else audit(doc["rows"], doc["profile"])) | dict(commitment=digest)
     else:
         result = {"seal": seal, "run": run, "score": score, "replay": replay}[args.cmd](args)
     print(json.dumps(result, ensure_ascii=True))

@@ -1,0 +1,20 @@
+{
+  "packages": {
+    "AI乱斗_第一期_Solo_选手开发工具包.zip": {
+      "sha256": "0c883550f1e337856ecfeb63fc873a8ce4fa7f318c634fae7042363b7bbad889",
+      "files": 55
+    },
+    "AI乱斗_第一期_Solo_正式陪练开发包.zip": {
+      "sha256": "f5f998c50a586fb3145a23eade22a796bbf53db0630ad4b31aa1d6d0f2fea868",
+      "files": 56
+    }
+  },
+  "mock_games": 160,
+  "mock_replay_steps": 813,
+  "published_files_verified": 17,
+  "git_checkout_files": 194,
+  "core_autocrlf": true,
+  "unittest_passed": true,
+  "authenticated_hidden_maps_restored": true,
+  "six_map_static_checks": true
+}

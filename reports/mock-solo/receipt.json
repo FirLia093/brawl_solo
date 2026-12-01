@@ -1,0 +1,58 @@
+{
+  "matches": 160,
+  "added_on_resume": 156,
+  "replay_steps": 813,
+  "score_recomputed": true,
+  "audit_actions": [
+    "create",
+    "add",
+    "add",
+    "freeze",
+    "ready",
+    "ready",
+    "start",
+    "applied",
+    "pause",
+    "applied",
+    "extra",
+    "applied",
+    "resume",
+    "applied",
+    "finish",
+    "sealed",
+    "start",
+    "applied",
+    "sealed",
+    "build_export",
+    "build_export",
+    "build_import",
+    "build_import",
+    "evaluation_started"
+  ],
+  "standings": [
+    {
+      "entrant_id": "demo-a",
+      "controller": "Astra（样例操控者）",
+      "games": 160,
+      "points": 240,
+      "points_per_game": 1.5,
+      "rank": 1,
+      "bootstrap95": [
+        1.5,
+        1.5
+      ]
+    },
+    {
+      "entrant_id": "demo-b",
+      "controller": "Solo SDK 样例",
+      "games": 160,
+      "points": 80,
+      "points_per_game": 0.5,
+      "rank": 2,
+      "bootstrap95": [
+        0.5,
+        0.5
+      ]
+    }
+  ]
+}

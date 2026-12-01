@@ -1,20 +1,36 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI 乱斗 · 对局回放</title>
 <style>
-:root{color-scheme:dark;font-family:"Segoe UI","Microsoft YaHei",sans-serif;background:#10161b;color:#e7eeee}body{max-width:1000px;margin:20px auto;padding:0 16px}header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:22px}main{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:16px}canvas{width:100%;background:#19292d;border:1px solid #345253}aside p{padding:8px;border-left:4px solid;margin:5px 0;font-size:14px}button,select{background:#25373a;color:inherit;border:1px solid #65847e;padding:7px;border-radius:5px}input{flex:1;min-width:120px}nav{padding:10px 0}output{font-variant-numeric:tabular-nums}small{color:#b2c8c5}@media(max-width:640px){main{display:block}aside{display:flex;flex-wrap:wrap}aside p{font-size:11px}}
-</style><header><h1>AI 乱斗 · 对局回放</h1><output id="clock"></output></header><main><canvas id="board" width="800" height="800" aria-label="战场回放"></canvas><aside id="list"></aside></main><nav><button id="play">播放</button><input id="step" type="range" value="0" min="0" aria-label="回放进度"><select id="speed" aria-label="倍速"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select><select id="eye" aria-label="观察视角"><option value="-1">裁判全知视角</option></select></nav><small id="status"></small>
+:root{color-scheme:dark;font-family:"Segoe UI","Microsoft YaHei",sans-serif;background:#10161b;color:#e7eeee}body{max-width:1000px;margin:20px auto;padding:0 16px}header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:22px}main{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:16px}[hidden]{display:none!important}canvas{width:100%;background:#19292d;border:1px solid #345253}aside p{padding:8px;border-left:4px solid;margin:5px 0;font-size:14px}button,select{background:#25373a;color:inherit;border:1px solid #65847e;padding:7px;border-radius:5px}input{flex:1;min-width:120px}nav{padding:10px 0}output{font-variant-numeric:tabular-nums}small{color:#b2c8c5}@media(max-width:640px){main{display:block}aside{display:flex;flex-wrap:wrap}aside p{font-size:11px}}
+</style><header><h1>AI 乱斗 · 对局回放</h1><output id="clock"></output></header><main><canvas id="board" width="800" height="800" aria-label="战场回放"></canvas><aside><div id="list"></div><ul id="events" aria-label="本步事件"></ul></aside></main><nav><button id="play">播放</button><button id="prev">上一步</button><button id="next">下一步</button><input id="step" type="range" value="0" min="0" aria-label="回放进度"><select id="speed" aria-label="倍速"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select><select id="eye" aria-label="观察视角"><option value="-1">裁判全知视角</option></select></nav><small id="status"></small>
 <script>
 "use strict";
 const data=/*REPLAY_DATA*/null;
 const get=id=>document.getElementById(id),canvas=get("board"),c=canvas.getContext("2d");
-const colors=["#60cfff","#ff8890","#ffc54a","#99da7f","#c49fff"],heroes=["妙妙","寒冰","俊","佐佐木","柚子"];
+const colors=["#60cfff","#ff8890","#ffc54a","#99da7f","#c49fff"];
 let playing=false,last=0;
+const actions={none:"无",attack:"普攻",super:"大招",gadget:"妙具"};
+function describeEvent(e){
+  const seat="席 "+e.seat;
+  const damage=Math.round(e.damage);
+  switch(e.type){
+    case "cast": return seat+" 起手 · "+actions[e.action];
+    case "shot": return seat+" 发射 · "+actions[e.kind];
+    case "throw": return seat+" 投掷 · "+actions[e.kind];
+    case "hit": return seat+" 命中席 "+e.target+" · "+damage+" 伤害";
+    case "crate_hit": return seat+" 击中箱子 · "+damage+" 伤害";
+    case "storm": return seat+" 受到圈伤 · "+damage;
+    case "death": return seat+" 出局";
+    case "pickup": return seat+" 拾取能量块";
+    default: return e.type;
+  }
+}
 function circle(p,r,color,stroke=false){
   c.beginPath();c.arc(p[0],p[1],r,0,Math.PI*2);
   if(stroke){c.strokeStyle=color;c.lineWidth=.065;c.stroke()}else{c.fillStyle=color;c.fill()}
 }
 function render(){
   const idx=Number(get("step").value),seat=Number(get("eye").value);
-  const [world,views]=data.frames[idx],eye=views[seat],seen=eye?.seen;
+  const [world,views,events=[]]=data.frames[idx],eye=views[seat],seen=eye?.seen;
   const all=seat<0, empty={people:[],shots:[],warnings:[],boxes:[],cubes:[],broken:[]};
   const view=all?world:(seen||empty), rows=data.rows,W=rows[0].length,H=rows.length;
   const scale=canvas.width/W;canvas.height=Math.round(H*scale);
@@ -30,23 +46,40 @@ function render(){
   for(const b of view.boxes){c.fillStyle="#bf995c";c.fillRect(b.pos[0]-.35,b.pos[1]-.35,.7,.7)}
   for(const b of view.cubes)circle(b.pos,.21,"#caef67");
   for(const b of view.warnings)circle(b.pos,b.radius||.32,"#ffad70",true);
-  for(const b of view.shots)circle(b.pos,Math.max(.105,b.radius),"#ffecba");
+  for(const b of view.shots){
+    const [x,y]=b.pos,[dx,dy]=b.direction;
+    c.beginPath();c.moveTo(x-dx*.40,y-dy*.40);c.lineTo(x,y);
+    c.strokeStyle=b.kind==="super"?"#f1adf1":"#e6cc84";c.lineWidth=.06;c.stroke();
+    circle(b.pos,Math.max(.105,b.radius),c.strokeStyle);
+  }
   const visible=all?world.people.filter(p=>p.death===null):(eye?[eye.me,...seen.enemies]:[]);
   for(const p of visible){
+    const hero=data.heroes[p.hero];
     circle(p.pos,.39,colors[p.id]);circle(p.pos,.39,"#132427",true);
     c.fillStyle="#142428";c.fillRect(p.pos[0]-.54,p.pos[1]+.52,1.08,.11);
-    c.fillStyle=colors[p.id];c.fillRect(p.pos[0]-.54,p.pos[1]+.52,1.08*p.hp/([5000,5900,4500,5500,4200][p.hero]*(1+.04*p.cubes)),.11);
+    c.fillStyle=colors[p.id];c.fillRect(p.pos[0]-.54,p.pos[1]+.52,1.08*p.hp/(hero.hp*(1+.04*p.cubes)),.11);
     c.save();c.translate(p.pos[0],p.pos[1]-.55);c.scale(1,-1);c.textAlign="center";c.font=".40px sans-serif";
-    c.fillStyle="#fff";c.fillText(heroes[p.hero],0,.16);c.restore();
+    c.fillStyle="#fff";c.fillText(hero.hero_name,0,.16);c.restore();
   }
   const finalScore=all&&idx===data.frames.length-1;
   const roster=finalScore?[...world.people].sort((a,b)=>data.scores[b.id]-data.scores[a.id]):visible;
   get("list").replaceChildren(...roster.map(p=>{
     const node=document.createElement("p");node.style.borderColor=colors[p.id];
-    const name=all?data.names[p.id]:(p.id===seat?"自己":"对手 "+p.id);
+    const name=all?data.contestants[p.id].controller_name:(p.id===seat?"自己":"对手 "+p.id);
+    const hero=data.heroes[p.hero];
     const rank=finalScore?1+data.scores.filter(s=>s>data.scores[p.id]).length:0;
-    node.textContent=(finalScore?"第 "+rank+" 名　":"")+name+" · "+heroes[p.hero]+(finalScore?"　"+data.scores[p.id]+" 分":"　生命 "+Math.round(p.hp)+(p.ammo!==undefined?"　弹药 "+p.ammo:""));
+    const forfeited=finalScore&&data.forfeits?.[p.id];
+    const state="　生命 "+Math.round(p.hp)+(p.ammo!==undefined?"　弹药 "+p.ammo+"　能量 "+Math.round(p.energy)+"　G"+p.gadget+"S"+p.star:"");
+    node.textContent=(forfeited?"技术弃权　":finalScore?"第 "+rank+" 名　":"")+name+" · "+hero.hero_name+"（"+hero.hero_class+"）"+(finalScore?"　"+data.scores[p.id]+" 分":state+"　上次起手 "+(actions[p.action]||"无"));
     return node;
+  }));
+  const previous=idx>0?data.frames[idx-1]:null;
+  const previousBroken=all?previous?.[0].broken:previous?.[1][seat]?.seen.broken;
+  const prevTiles=new Set((previousBroken||[]).map(p=>p.join(",")));
+  const changes=previousBroken?view.broken.filter(p=>!prevTiles.has(p.join(","))):[];
+  const notes=(all?events.map(describeEvent):[]).concat(changes.map(p=>"脆墙拆除 · "+p.join(", ")));
+  get("events").replaceChildren(...notes.map(note=>{
+    const node=document.createElement("li");node.textContent=note;return node;
   }));
   get("clock").textContent=(world.tick/20).toFixed(2)+" 秒";
   get("status").textContent=all?"裁判步 "+world.tick:(eye?"自身步 "+world.tick+"　外部观察步 "+(seen.tick??"尚未收到"):(idx===data.frames.length-1?"对局已结束":"该席已出局"));
@@ -62,12 +95,28 @@ function frame(now){
 }
 if(data){
   get("step").max=data.frames.length-1;
-  data.names.forEach((name,i)=>get("eye").add(new Option("席位 "+i+" · "+name,i)));
-  get("step").oninput=get("eye").onchange=render;
+  data.contestants.forEach((_,i)=>get("eye").add(new Option("席位 "+i,i)));
+  function pause(){
+    playing=false;get("play").textContent="播放";
+  }
+  function seek(delta){
+    pause();
+    const step=get("step");
+    step.value=Math.max(0,Math.min(+step.max,+step.value+delta));render();
+  }
+  get("prev").onclick=()=>seek(-1);
+  get("next").onclick=()=>seek(1);
+  get("step").oninput=()=>{pause();render()};
+  get("eye").onchange=render;
+  get("speed").onchange=()=>{last=performance.now()};
   get("play").onclick=()=>{
     if(get("step").value===get("step").max)get("step").value=0;
     playing=!playing;last=performance.now();get("play").textContent=playing?"暂停":"播放";render();
   };
   render();requestAnimationFrame(frame);
+}else{
+  document.querySelector("main").hidden=true;
+  document.querySelector("nav").hidden=true;
+  get("status").textContent="先运行 python match.py replay 回放.json.gz，再打开生成的 HTML。";
 }
 </script></html>

@@ -40,6 +40,8 @@ def prepare(schedule, source, output, match_id, reason):
                     new.execute("INSERT INTO rulings VALUES (?,?,?,?)",
                                 (datetime.now(timezone.utc).isoformat(), source.name, reason, json.dumps(ids)))
                     new.executemany("DELETE FROM games WHERE id=?", ((i,) for i in ids))
+                    if new.execute("SELECT 1 FROM sqlite_master WHERE name='incidents'").fetchone():
+                        new.executemany("DELETE FROM incidents WHERE id=?", ((i,) for i in ids))
         except BaseException:
             output.unlink(missing_ok=True)
             raise

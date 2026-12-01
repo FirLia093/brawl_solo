@@ -1,78 +1,245 @@
-"""Construct the trusted broker artifact. Competition binaries are never host children directly."""
+"""Production Windows seat and Solo adjudication, shared by league and player CLI."""
 
-from contextlib import contextmanager
-import os
-from pathlib import Path
-from tempfile import mkdtemp
-from time import monotonic, sleep
-import uuid
-from ai_arena.runner import Artifact
+from contextlib import ExitStack
+from dataclasses import dataclass
+from math import ceil
+from statistics import mean
+from time import perf_counter
+from uuid import uuid4
+
 from ai_arena.data import sha256
+from ai_arena.referee import Limits, play
+from ai_arena.runner import BotFault, PipeBot
+from cpu_policy import host, referee_mask, thread_affinity
 
-SOURCE = Path(__file__).with_name("windows_seat.py")
+EXECUTION = "windows-appcontainer"
+WALL_LIMITS = Limits(2000, 250)
+INIT_CPU_MS = 2000
+STEP_CPU_MS = 10
+MEMORY_MIB = 256
+# A rejected action cannot roll a contestant's own memory back.
+FORMAL_TIMEOUT_LIMIT = 1
+CANDIDATE_TIMEOUT_LIMIT = 20
 
 
-@contextmanager
-def wrap(artifact):
-    if os.name != "nt":
-        raise ValueError("isolated-windows requires a Windows 10/11 or Server host")
-    if artifact.kind != "native" or not artifact.content.startswith(b"MZ"):
-        raise ValueError("isolated-windows accepts compiled native Windows entries only")
-    import ctypes as C
-    from ctypes import wintypes as W
+class InfrastructureFailure(RuntimeError):
+    """A referee or platform failure with no admissible match result."""
 
-    userenv = C.WinDLL("userenv")
-    create = userenv.CreateAppContainerProfile
-    create.argtypes = [W.LPCWSTR, W.LPCWSTR, W.LPCWSTR, C.c_void_p, W.DWORD, C.c_void_p]
-    delete = userenv.DeleteAppContainerProfile
-    delete.argtypes = [W.LPCWSTR]
-    name = "Brawl.Solo." + uuid.uuid4().hex
-    sid = C.c_void_p()
-    hr = create(name, name, "Temporary competition seat", None, 0, C.byref(sid))
-    if hr < 0:
-        raise OSError(f"CreateAppContainerProfile failed: {hr:#x}")
-    C.windll.advapi32.FreeSid(sid)
-    env = {
-        k: os.environ[k]
-        for k in (
-            "USERPROFILE",
-            "LOCALAPPDATA",
-            "APPDATA",
-            "ProgramData",
-            "ProgramFiles",
-            "ProgramFiles(x86)",
-            "SystemDrive",
-            "ALLUSERSPROFILE",
-            "PUBLIC",
+
+@dataclass
+class CpuBudget:
+    rate: float
+    timeout_limit: int
+    previous: int = 0
+    init_cpu_ms: float | None = None
+    init_wall_ms: float | None = None
+    timeouts: int = 0
+
+    def __post_init__(self):
+        self.step_samples = []
+
+    def account(self, current, wall_ms):
+        if current < self.previous:
+            raise InfrastructureFailure("Windows process cycle counter went backwards")
+        cpu = (current - self.previous) / self.rate
+        self.previous = current
+        if self.init_cpu_ms is None:
+            self.init_cpu_ms, self.init_wall_ms = cpu, wall_ms
+            if cpu > INIT_CPU_MS:
+                self.timeouts += 1
+                raise BotFault("init_cpu_timeout")
+        else:
+            self.step_samples.append(cpu)
+            if cpu > STEP_CPU_MS:
+                self.timeouts += 1
+                raise BotFault("cpu_timeout", terminal=self.timeouts >= self.timeout_limit)
+
+    def summary(self):
+        samples = sorted(self.step_samples)
+        return dict(
+            init_cpu_ms=self.init_cpu_ms, init_wall_ms=self.init_wall_ms,
+            cpu_samples=len(samples), cpu_timeouts=self.timeouts,
+            cpu_mean_ms=mean(samples) if samples else None,
+            cpu_p95_ms=samples[ceil(.95 * len(samples)) - 1] if samples else None,
+            cpu_p99_ms=samples[ceil(.99 * len(samples)) - 1] if samples else None,
+            cpu_max_ms=samples[-1] if samples else None,
         )
-        if k in os.environ
-    }
-    try:
-        directory = Path(mkdtemp(prefix="brawl-seat-"))
-        binary = directory / "entry.exe"
+
+
+class WindowsBot(PipeBot):
+    def __init__(self, artifact, directory, core, rate, *, timeout_limit=FORMAL_TIMEOUT_LIMIT,
+                 host_mask=None):
+        from windows_seat import InvalidExecutable, NativeProcess, appcontainer, cycles
+
+        if artifact.kind != "native" or not artifact.content.startswith(b"MZ"):
+            raise BotFault("invalid_executable")
+        start = perf_counter()
+        self.budget = CpuBudget(rate, timeout_limit)
+        self.core = core
+        self.host_mask = host_mask
+        self.read_cycles = cycles
+        self.stack = ExitStack()
+        self.resumed = False
+        self.last_exit_code = None
+        self.sample_cost = 0.0
+        self.sample_count = 0
+        self.wall_timeout_cycles_ms = None
         try:
+            profile = "Brawl.Solo." + uuid4().hex
+            sid = self.stack.enter_context(appcontainer(profile))
+            binary = directory / "entry.exe"
             binary.write_bytes(artifact.content)
-            code = SOURCE.read_bytes() + (
-                f"\nPROFILE={name!r}\nos.environ.update({ascii(env)})\n"
-                f"try:\n    serve(Path({ascii(str(binary))}))\n"
-                "except (BrokenPipeError, ConnectionResetError):\n    pass\n"
-                "except Exception as e:\n    print('BRAWL_HOST_FAILURE', repr(e), file=sys.stderr, flush=True)\n"
-            ).encode("ascii")
-            yield Artifact("python", code, sha256(code))
+            process = NativeProcess(binary, sid, core, MEMORY_MIB * 1024 * 1024)
+            self.stack.callback(process.close)
+            super().__init__(process)
+        except Exception as exc:
+            self.stack.close()
+            if isinstance(exc, InvalidExecutable):
+                raise BotFault("invalid_executable") from exc
+            raise InfrastructureFailure(f"start Windows seat on CPU {core}: {exc}") from exc
+        self.setup_ms = (perf_counter() - start) * 1000
+
+    def run_worker(self, worker):
+        if self.host_mask is None:
+            return super().run_worker(worker)
+        try:
+            with thread_affinity(self.host_mask):
+                super().run_worker(worker)
+        except OSError as exc:
+            self.read_error = InfrastructureFailure(f"set referee worker affinity: {exc}")
+
+    def send(self, data):
+        if not self.resumed:
+            try:
+                self.process.resume()
+            except (OSError, RuntimeError) as exc:
+                raise InfrastructureFailure(f"resume Windows seat: {exc}") from exc
+            self.resumed = True
+        super().send(data)
+
+    def sample_reply(self):
+        start = perf_counter()
+        try:
+            return self.read_cycles(self.process.handle)
+        except OSError as exc:
+            raise InfrastructureFailure(f"read Windows CPU cycles: {exc}") from exc
         finally:
-            # Kill-on-close can release a native executable just after its broker exits.
-            # Keep it outside the referee's per-process directory until that release.
-            deadline = monotonic() + 5
-            while True:
-                try:
-                    binary.unlink(missing_ok=True)
-                    directory.rmdir()
-                    break
-                except PermissionError:
-                    if monotonic() >= deadline:
-                        raise
-                    sleep(0.025)
-    finally:
-        hr = delete(name)
-        if hr < 0:
-            raise OSError(f"DeleteAppContainerProfile failed for {name}: {hr:#x}")
+            self.sample_cost += perf_counter() - start
+            self.sample_count += 1
+
+    def check_reply(self, sample, wall_ms):
+        self.budget.account(sample, wall_ms)
+
+    def receive(self, started, deadline):
+        try:
+            return super().receive(started, deadline)
+        except BotFault as exc:
+            if exc.code != "timeout":
+                raise
+            # A deadline miss with low charged CPU can be either blocking or preemption.
+            self.wall_timeout_cycles_ms = (self.sample_reply() - self.budget.previous) / self.budget.rate
+            if self.budget.init_wall_ms is None:
+                self.budget.init_wall_ms = (perf_counter() - started) * 1000
+            raise BotFault("wall_timeout") from None
+
+    def exited_fault(self):
+        from windows_seat import wait_process
+
+        # Pipe EOF can precede process signalling. Leave a live process classified as pipe_closed.
+        wait_process(self.process.handle, 10)
+        self.last_exit_code = self.process.poll()
+        if self.last_exit_code is None:
+            return BotFault("pipe_closed")
+        return BotFault("exited" if self.last_exit_code == 0 else "crash")
+
+    def close(self):
+        from windows_seat import cpu_ms, cycles
+
+        try:
+            super().close()
+            self.peak = self.process.peak_commit()
+            self.total_cpu_ms = cycles(self.process.handle) / self.budget.rate
+            self.legacy_cpu_ms = cpu_ms(self.process.handle)
+            if self.read_error is not None:
+                raise self.read_error
+        except (OSError, RuntimeError) as exc:
+            raise InfrastructureFailure(f"clean up Windows seat: {exc}") from exc
+        finally:
+            self.stack.close()
+
+    def diagnostics(self):
+        return self.budget.summary() | dict(
+            logical_cpu=self.core, setup_ms=self.setup_ms, peak_commit_bytes=self.peak,
+            process_cpu_ms=self.total_cpu_ms, process_legacy_cpu_ms=self.legacy_cpu_ms,
+            accounting_read_us=self.sample_cost * 1e6 / self.sample_count if self.sample_count else None,
+            wall_timeout_cpu_ms=self.wall_timeout_cycles_ms, exit_code=self.last_exit_code,
+        )
+
+
+def apply_forfeits(result):
+    players = result["players"]
+    forfeits = [any(f["terminal"] for f in p["faults"]) for p in players]
+    eligible = [p["score"] for p, forfeited in zip(players, forfeits) if not forfeited]
+    for player, forfeited in zip(players, forfeits):
+        score = player["score"]
+        wins = len(players) - len(eligible) + sum(other < score for other in eligible)
+        ties = eligible.count(score) - 1
+        player.update(
+            forfeited=forfeited,
+            competition_score=0.0 if forfeited else 100 * (wins + ties / 2) / (len(players) - 1),
+            competition_rank=(1 + (len(eligible) if forfeited else sum(other > score for other in eligible))
+                              if eligible else None),
+        )
+
+
+def play_official(match, slot, *, record=False, timings=None):
+    if match.limits != WALL_LIMITS:
+        raise ValueError("formal mode uses fixed wall-clock limits")
+    if len(slot) < len(match.players):
+        raise ValueError("not enough calibrated cores for the match")
+    mask = referee_mask(host())
+    if any(mask & (1 << core) for core, _ in slot):
+        raise InfrastructureFailure("referee and contestant CPU sets overlap")
+    # Rotate assignments across the frozen match IDs to spread residual same-class differences.
+    offset = int(sha256(match.id.encode())[:8], 16) % len(slot)
+
+    def session(artifact, directory, seat):
+        core, rate = slot[(offset + seat) % len(slot)]
+        return WindowsBot(artifact, directory, core, rate, host_mask=mask)
+
+    with thread_affinity(mask):
+        result, replay = play(match, record, session_factory=session, execution=EXECUTION, timings=timings)
+    result["resource_policy"] = dict(
+        cpu_step_ms=STEP_CPU_MS, cpu_init_ms=INIT_CPU_MS, memory_mib=MEMORY_MIB,
+        timeout_limit=FORMAL_TIMEOUT_LIMIT, accounting="calibrated-process-cycles-v1",
+    )
+    apply_forfeits(result)
+    return result, replay
+
+
+def main():
+    import argparse
+    from pathlib import Path
+
+    from ai_arena.__main__ import _player
+    from ai_arena.data import encode, publish_replay
+    from ai_arena.referee import Match
+    from ai_arena.registry import load_game
+    from cpu_policy import Calibration
+
+    parser = argparse.ArgumentParser(description="Run one Solo match with formal Windows resource limits.")
+    parser.add_argument("--calibration", type=Path, required=True)
+    parser.add_argument("--map", required=True)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--bot", action="append", required=True, metavar="ID=PATH")
+    parser.add_argument("--replay", type=Path)
+    args = parser.parse_args()
+    if args.replay is not None and args.replay.exists():
+        parser.error(f"replay already exists: {args.replay}")
+    players = tuple(map(_player, args.bot))
+    slot, = Calibration(args.calibration).slots(len(players), 1)
+    match = Match(load_game("brawl_solo", ["adapter"]), args.map, args.seed, players)
+    result, replay = play_official(match, slot, record=args.replay is not None)
+    if replay is not None:
+        publish_replay(args.replay, replay)
+    print(encode(result))

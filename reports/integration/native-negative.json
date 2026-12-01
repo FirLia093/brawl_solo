@@ -1,0 +1,151 @@
+{
+  "other_seat_executable": 5,
+  "hidden_map": 5,
+  "organizer_key_file": 5,
+  "organizer_key_environment": 0,
+  "write_outside_profile": 5,
+  "network_0": 10060,
+  "network_1": 10060,
+  "network_2": 10060,
+  "network_3": 10060,
+  "cross_match_profile": 3,
+  "subprocess": 367,
+  "memory_commit": 1,
+  "single_core_affinity": 1,
+  "bounded_stderr": 0,
+  "threads": {
+    "fault": "cpu_timeout",
+    "resources": {
+      "init_cpu_ms": 9.168643324580641,
+      "init_wall_ms": 9.454099999857135,
+      "cpu_samples": 1,
+      "cpu_timeouts": 1,
+      "cpu_mean_ms": 47.43044595240419,
+      "cpu_p95_ms": 47.43044595240419,
+      "cpu_p99_ms": 47.43044595240419,
+      "cpu_max_ms": 47.43044595240419,
+      "logical_cpu": 14,
+      "setup_ms": 99.0364999997837,
+      "peak_commit_bytes": 1368064,
+      "process_cpu_ms": 58.019828601304184,
+      "process_legacy_cpu_ms": 46.875,
+      "accounting_read_us": 241.64999922504649,
+      "wall_timeout_cpu_ms": null,
+      "exit_code": null
+    }
+  },
+  "background": {
+    "fault": "cpu_timeout",
+    "resources": {
+      "init_cpu_ms": 9.155113393374297,
+      "init_wall_ms": 9.353100002044812,
+      "cpu_samples": 1,
+      "cpu_timeouts": 1,
+      "cpu_mean_ms": 39.6909627307162,
+      "cpu_p95_ms": 39.6909627307162,
+      "cpu_p99_ms": 39.6909627307162,
+      "cpu_max_ms": 39.6909627307162,
+      "logical_cpu": 14,
+      "setup_ms": 118.16689999977825,
+      "peak_commit_bytes": 1208320,
+      "process_cpu_ms": 50.44934396630962,
+      "process_legacy_cpu_ms": 46.875,
+      "accounting_read_us": 254.90000007266644,
+      "wall_timeout_cpu_ms": null,
+      "exit_code": null
+    }
+  },
+  "wall": {
+    "fault": "wall_timeout",
+    "resources": {
+      "init_cpu_ms": 9.18859181006808,
+      "init_wall_ms": 9.596600000804756,
+      "cpu_samples": 0,
+      "cpu_timeouts": 0,
+      "cpu_mean_ms": null,
+      "cpu_p95_ms": null,
+      "cpu_p99_ms": null,
+      "cpu_max_ms": null,
+      "logical_cpu": 14,
+      "setup_ms": 109.39289999805624,
+      "peak_commit_bytes": 1212416,
+      "process_cpu_ms": 10.861021750095947,
+      "process_legacy_cpu_ms": 0.0,
+      "accounting_read_us": 234.09999994328246,
+      "wall_timeout_cpu_ms": 0.00952258204866488,
+      "exit_code": null
+    }
+  },
+  "flood": {
+    "fault": "output_limit",
+    "resources": {
+      "init_cpu_ms": 8.463987998948626,
+      "init_wall_ms": 8.600600001955172,
+      "cpu_samples": 0,
+      "cpu_timeouts": 0,
+      "cpu_mean_ms": null,
+      "cpu_p95_ms": null,
+      "cpu_p99_ms": null,
+      "cpu_max_ms": null,
+      "logical_cpu": 14,
+      "setup_ms": 117.03389999820502,
+      "peak_commit_bytes": 1310720,
+      "process_cpu_ms": 10.40264249861073,
+      "process_legacy_cpu_ms": 15.625,
+      "accounting_read_us": 236.54999858990777,
+      "wall_timeout_cpu_ms": null,
+      "exit_code": null
+    }
+  },
+  "utf8": {
+    "fault": "protocol",
+    "resources": {
+      "init_cpu_ms": 8.52783707526013,
+      "init_wall_ms": 8.808400001726113,
+      "cpu_samples": 0,
+      "cpu_timeouts": 0,
+      "cpu_mean_ms": null,
+      "cpu_p95_ms": null,
+      "cpu_p99_ms": null,
+      "cpu_max_ms": null,
+      "logical_cpu": 14,
+      "setup_ms": 112.39969999951427,
+      "peak_commit_bytes": 1236992,
+      "process_cpu_ms": 9.8395189882663,
+      "process_legacy_cpu_ms": 0.0,
+      "accounting_read_us": 328.69999995455146,
+      "wall_timeout_cpu_ms": null,
+      "exit_code": null
+    }
+  },
+  "crash": {
+    "fault": "crash",
+    "resources": {
+      "init_cpu_ms": 8.112662691381551,
+      "init_wall_ms": 8.767899998929352,
+      "cpu_samples": 0,
+      "cpu_timeouts": 0,
+      "cpu_mean_ms": null,
+      "cpu_p95_ms": null,
+      "cpu_p99_ms": null,
+      "cpu_max_ms": null,
+      "logical_cpu": 14,
+      "setup_ms": 121.02950000189594,
+      "peak_commit_bytes": 1204224,
+      "process_cpu_ms": 9.33703983513654,
+      "process_legacy_cpu_ms": 0.0,
+      "accounting_read_us": 242.6999999443069,
+      "wall_timeout_cpu_ms": null,
+      "exit_code": 3758096450
+    }
+  },
+  "crash_process_waited": true,
+  "candidate_state": {
+    "rejected_tick": 20,
+    "remembered_action_tick": 21,
+    "pending_attack_continued": true
+  },
+  "formal_forfeit": true,
+  "candidate_20_timeouts": true,
+  "illegal_actions": 23
+}

@@ -2,6 +2,8 @@
 
 from collections import Counter
 from itertools import combinations
+import json
+from pathlib import Path
 from random import Random
 
 from maps import MAPS
@@ -19,6 +21,21 @@ ROSTER = [
     "Qwen4",
     "豆包 Seed",
 ]
+
+VARIANTS = {"full": (6, 3), "reduced": (3, 2), "demo": (1, 1), "solo": (6, 0)}
+
+
+def map_pools(profile):
+    if profile == "solo":
+        manifest = json.loads(Path(__file__).with_name("MAP_MANIFEST.json").read_text(encoding="utf-8"))
+        names = sorted(item["id"] for item in manifest["maps"])
+        if len(names) != 6 or len(set(names)) != 6 or any(len(MAPS.get(n, {}).get("spawns", [])) != 2 for n in names):
+            raise ValueError("the six-map Solo pool from MAP_MANIFEST.json is required in the organizer maps directory")
+        return {2: names, 5: []}
+    prefix = "practice" if profile == "demo" else "league"
+    pools = {n: sorted(m for m, layout in MAPS.items()
+                       if m.startswith(prefix) and len(layout["spawns"]) == n) for n in (2, 5)}
+    return {n: names[:1] for n, names in pools.items()} if profile == "demo" else pools
 
 
 def tables(order):
@@ -51,19 +68,14 @@ def group_draw(rng, blocks):
 
 
 def draw(key, profile="full"):
-    if profile not in ("full", "reduced", "demo"):
+    if profile not in VARIANTS:
         raise ValueError("unknown schedule")
     rng = Random(key)
-    prefix = "practice" if profile == "demo" else "league"
-    maps = [
-        [m for m in sorted(MAPS) if m.startswith(prefix) and len(MAPS[m]["spawns"]) == n] for n in (2, 5)
-    ]
-    duels, survivals = maps
-    if profile == "demo":
-        duels, survivals = duels[:1], survivals[:1]
-    elif len(duels) != 6 or len(survivals) != 6:
+    maps = map_pools(profile)
+    duels, survivals = maps[2], maps[5]
+    if profile in ("full", "reduced") and (len(duels) != 6 or len(survivals) != 6):
         raise ValueError("the organizer map pool is incomplete")
-    variants = {"full": (6, 3), "reduced": (3, 2), "demo": (1, 1)}[profile]
+    variants = VARIANTS[profile]
     pairs = list(combinations(range(10), 2))
     rows = []
 
@@ -82,6 +94,8 @@ def draw(key, profile="full"):
                     for a, b in pairs if profile != "demo" else [(i, (i + 1) % 10) for i in range(10)]:
                         for side in range(2):
                             append(name, var, kit, [a, b], [h, h], [side, 1 - side])
+    if profile == "solo":
+        return rows
     blocks = len(survivals) * variants[1]
     if profile == "demo":
         layouts = [list(range(10))]

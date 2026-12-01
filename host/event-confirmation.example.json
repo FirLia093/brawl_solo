@@ -1,0 +1,28 @@
+{
+  "confirmed_by": "填写主办确认人",
+  "development_seconds": 5400,
+  "roster": {
+    "entry-01": "待确认选手 A",
+    "entry-02": "待确认选手 B"
+  },
+  "maps": ["solo_m01", "solo_m02", "solo_m03", "solo_m04", "solo_m05", "solo_m06"],
+  "map_history": {
+    "solo_m01": {"status": "public", "evidence": "公开选手包", "layout_sha256": ""},
+    "solo_m02": {"status": "public", "evidence": "公开选手包", "layout_sha256": ""},
+    "solo_m03": {"status": "public", "evidence": "公开选手包", "layout_sha256": ""},
+    "solo_m04": {"status": "unresolved", "evidence": "", "layout_sha256": ""},
+    "solo_m05": {"status": "unresolved", "evidence": "", "layout_sha256": ""},
+    "solo_m06": {"status": "unresolved", "evidence": "", "layout_sha256": ""}
+  },
+  "initial_states": 6,
+  "games": 1440,
+  "workers": 1,
+  "toolchain": {
+    "kind": "msvc-x64",
+    "msvc_tools": "14.44.35207",
+    "windows_sdk": "",
+    "cl_sha256": "",
+    "image_sha256": "",
+    "vm": {"vcpus": 2, "memory_mib": 4096, "scratch_mib": 2048, "network": "detached", "build_seconds": 90}
+  }
+}
