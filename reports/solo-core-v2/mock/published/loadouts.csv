@@ -1,0 +1,9 @@
+﻿entrant_id,controller,games,points,points_per_game,loadout
+demo-a,Astra（样例操控者）,40,80,2.0,G1S1
+demo-a,Astra（样例操控者）,40,80,2.0,G1S2
+demo-a,Astra（样例操控者）,40,80,2.0,G2S1
+demo-a,Astra（样例操控者）,40,80,2.0,G2S2
+demo-b,Solo SDK 样例,40,0,0.0,G1S1
+demo-b,Solo SDK 样例,40,0,0.0,G1S2
+demo-b,Solo SDK 样例,40,0,0.0,G2S1
+demo-b,Solo SDK 样例,40,0,0.0,G2S2

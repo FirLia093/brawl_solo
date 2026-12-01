@@ -1,0 +1,412 @@
+{
+  "scope": "reachable Git history",
+  "scanned": 262,
+  "findings": [
+    {
+      "path": "host/solo-maps.fernet",
+      "sha256": "bb0ae8813ad81d39ef13442ee6400c18d66d9157a808ea2eca71f3c939982238",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "ca36644c3219e6c4c041ec4977d9f2cd17085282"
+    },
+    {
+      "path": "solo-organizer-private/ORGANIZER_README.md",
+      "sha256": "4da1f8834462134732dbe9c29669371252a5c29ce6d6fdb4f655e8054742db7f",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "5536debaa1a291909e0e53e41cdc97497839a3ad"
+    },
+    {
+      "path": "solo-organizer-private/judge/adapter.py",
+      "sha256": "6cf7b9e316f93fc296d740517095c89a9bbcfe05ef5b5ff8d02bba1c77edb773",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "f4d98bd21dac9c94f9e3dc9d24f5bbe585ced531"
+    },
+    {
+      "path": "solo-organizer-private/judge/ai_arena/__init__.py",
+      "sha256": "f575dfba398c723beff525dd6ae52c9487f54bff308ceb596f4f43215f8b3c71",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "f3df27f65f4a8ab8eedc0cc70a55dd7c8f9f66ff"
+    },
+    {
+      "path": "solo-organizer-private/judge/ai_arena/__main__.py",
+      "sha256": "0d9f93ee2cdfa571d020e6e452a26c76f17dbbe63b07c8b42b92e148ac776029",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "6cf98fdc507cf5147209ef4291693e5fe49222c5"
+    },
+    {
+      "path": "solo-organizer-private/judge/ai_arena/batch.py",
+      "sha256": "ccaa8104a00270659fbe88ee234d6f8baeabefb8f8a8996554a7f55781073b26",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "1c92bbae7cf4c637af0a5e1baf9e2fcdde279d9b"
+    },
+    {
+      "path": "solo-organizer-private/judge/ai_arena/build.py",
+      "sha256": "a1225da1966fed6bf5b5613c0c48f161196be5ee47a2a2cdc58b85cdd07e17a9",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "ba32cc09c1f495f75d606c716c3a9c851511153d"
+    },
+    {
+      "path": "solo-organizer-private/judge/ai_arena/data.py",
+      "sha256": "bd6931f38505a7a9ebf9af80420a1b1e2334e05d6dcde31609e051371afcabec",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "d609a9b546a0de574ad2241ca88216d44739e78f"
+    },
+    {
+      "path": "solo-organizer-private/judge/ai_arena/game.py",
+      "sha256": "c817986c915260f97fbe0c6af7d20fffbc525a4d0acff69e9ea5268aa2d49312",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "e472a40f65bcb0ad5ed6e085bb7f946af625afa2"
+    },
+    {
+      "path": "solo-organizer-private/judge/ai_arena/protocol.py",
+      "sha256": "a470935490814c1d7db8a1aae9a9dc656487d4aa437dc10c395706e67bae06b0",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "905486196603d3a9e0784275f61e039201804c6c"
+    },
+    {
+      "path": "solo-organizer-private/judge/ai_arena/referee.py",
+      "sha256": "b0ae9ff85e767d0c7968481bdf39050b6f0bfca8021cf7270751aeafd7d780ec",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "df916992df0b2ccff235928ea2aa3bcd16a3ada8"
+    },
+    {
+      "path": "solo-organizer-private/judge/ai_arena/registry.py",
+      "sha256": "c4ee722341d7f25df79e04c3c30db311010a8369b803b8efec6f49fdefc5628a",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "9969612955b2116b2790a1ca7bc0f469d3b54232"
+    },
+    {
+      "path": "solo-organizer-private/judge/ai_arena/runner.py",
+      "sha256": "ac1f2e9d0db27314fc18b8e54c447d3e7130664b2fa3e64ae2352c613c6837ee",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "c0b10b2fc59e2cadc17287352d1e02a94d97f7e8"
+    },
+    {
+      "path": "solo-organizer-private/judge/arena.py",
+      "sha256": "414732740486bda19460494c4e584b5e5e6febbbe5012280102225622cf51d87",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "7137623912b1819c51ec8bb042999aad8c480823"
+    },
+    {
+      "path": "solo-organizer-private/judge/combat.py",
+      "sha256": "93b1d09a2c392ee9643b0fd3023ac3030ddcbb75d12d9f39232cf7df6f222194",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "fc0834b573782f0f16e313639beb015b001708c5"
+    },
+    {
+      "path": "solo-organizer-private/judge/engine.py",
+      "sha256": "2002a4cd384d95c9be1f3830702ca501b61bae0c5cef4b10e90eb115ad756d8a",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "c04063b6a8b5b74cd6f94aeac09b2f225a8aa1b7"
+    },
+    {
+      "path": "solo-organizer-private/judge/geometry.py",
+      "sha256": "65af2b8770f2e6270fb9f86eb8c7eb77c3912b5f88df5b5eac37f499fcc87802",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "2819e95a7f3d1bc36a79ce4e7c225b34b9a8120d"
+    },
+    {
+      "path": "solo-organizer-private/judge/maps.py",
+      "sha256": "0982a2b3c39246261bebafe86bf225b8756362907d3b755efa348d7f3bfdd324",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "3ec40f146810743ca8cbdf39b38c6f73fff00dd3"
+    },
+    {
+      "path": "solo-organizer-private/judge/maps/solo_hidden.json",
+      "sha256": "e59be8078da457a2ed93729abc300a9f536a048d7c88dfefa1b2f04c018f08a6",
+      "evidence": [
+        "private path",
+        "matched terrain retired"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "44026ba1bfe5d36eea807c204c6cda2975c36b88"
+    },
+    {
+      "path": "solo-organizer-private/judge/maps/solo_public.json",
+      "sha256": "81c30e07f5e418c7d042854b8c3fb2d67cafc207aa1e5bc1cfe32ef873bc41dc",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "923d67f3694a52d54ba837608a7a02e0d410e57f"
+    },
+    {
+      "path": "solo-organizer-private/judge/practice.py",
+      "sha256": "23533c233c087bc65d18ebd99f664e877b7b1bd063f5c7393ef7c819d13cfcbb",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "9b95d3db7c25a2a01e9baf707d073a44e4376afc"
+    },
+    {
+      "path": "solo-organizer-private/judge/rules.py",
+      "sha256": "a88dd9629bfdf0197f310a7598d3fd4134185dceb070eeb044b19c00797d876c",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "01c65e2521648673b6c582bc81bed51d883613ab"
+    },
+    {
+      "path": "solo-organizer-private/judge/view.py",
+      "sha256": "d6784570e7db048aa664b00fabbcb273014cddc1aa65fb6ca504a78c8675e0cc",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "d02bccf18e08820445719df76c6bcb20c16d553e"
+    },
+    {
+      "path": "solo-organizer-private/judge/viewer.html",
+      "sha256": "e1b702c4bc4be0414be0c4380aa070f17a1601f4376cc5d7e97f564db3f8f09b",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "b1d086d6108964f9ea119cf0cad39cc63bbe71b7"
+    },
+    {
+      "path": "solo-organizer-private/maps/solo_hidden.json",
+      "sha256": "e59be8078da457a2ed93729abc300a9f536a048d7c88dfefa1b2f04c018f08a6",
+      "evidence": [
+        "private path",
+        "matched terrain retired"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "44026ba1bfe5d36eea807c204c6cda2975c36b88"
+    },
+    {
+      "path": "solo-organizer-private/previews/annotations.json",
+      "sha256": "da2015d67ee3218deed481c01d96972e155796192dc43271453b2bb435bbe1cd",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "da66a3ad7c7cf2ef9008cd039dc6d238609355d7"
+    },
+    {
+      "path": "solo-organizer-private/previews/solo_m04.png",
+      "sha256": "dd3586d6e06516c1424d0627f5608bce2f2f8c41b9573af33a69892bc655cbdf",
+      "evidence": [
+        "private path",
+        "identified map media"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "5b4e3a8f7475bb3b1e4b118e97f65c12786f5832"
+    },
+    {
+      "path": "solo-organizer-private/previews/solo_m05.png",
+      "sha256": "e6c369294b3ea39062c3c571b0317172e766b8ae767c3883b70b7dec6016230b",
+      "evidence": [
+        "private path",
+        "identified map media"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "3fc9592ea7bf65bba364a4b5d72df22478d65fcf"
+    },
+    {
+      "path": "solo-organizer-private/previews/solo_m06.png",
+      "sha256": "612c98fd8e937a1825c4b70c2a8aa2ed42cdc02a5c91d7fe65c59850e0fc25fc",
+      "evidence": [
+        "private path",
+        "identified map media"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "3dff02a55bb7838e8e1867492f57055d12fe9e33"
+    },
+    {
+      "path": "solo-organizer-private/replays/solo_m01.json.gz!payload",
+      "sha256": "8d38b4decad3096ceafd158199fad21e01e696b19910ed8891f0152410aefc6b",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "8243df62e032c2a796e0a635badab74a4000bd47"
+    },
+    {
+      "path": "solo-organizer-private/replays/solo_m01.json.gz",
+      "sha256": "cda29bd16e04965e86e0c32825476bbed9803e6c8dd901d64b6ab7b6c257218c",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "8243df62e032c2a796e0a635badab74a4000bd47"
+    },
+    {
+      "path": "solo-organizer-private/replays/solo_m02.json.gz!payload",
+      "sha256": "67bd9dac3b96e293bdc01a750acb7eaf03cc061a54fc12130acd5fbf682ec635",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "a0f5b37752d47d405ab349470b25a4fdb4be3b33"
+    },
+    {
+      "path": "solo-organizer-private/replays/solo_m02.json.gz",
+      "sha256": "d41600aaada84bb640987f775bb33f96d13f49eac76164f99c37c87291264f5e",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "a0f5b37752d47d405ab349470b25a4fdb4be3b33"
+    },
+    {
+      "path": "solo-organizer-private/replays/solo_m03.json.gz!payload",
+      "sha256": "503fb335408cc06a133b6d7dcadd15163382d551c59d563d33f63a750dabbee9",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "9d37bfae27e4afa44618704a7a272847189a700c"
+    },
+    {
+      "path": "solo-organizer-private/replays/solo_m03.json.gz",
+      "sha256": "dca62ed0ce6bf308e62877234b3dc46180aa11ad4da4f86d9dec7900c3528f45",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "9d37bfae27e4afa44618704a7a272847189a700c"
+    },
+    {
+      "path": "solo-organizer-private/replays/solo_m04.json.gz!payload",
+      "sha256": "c1d83c5b334e06b9ef559c5908dcc9eaee0b374a2369878a95ff07043998b7b7",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "9ed6090e8743146fc66f1d8e2dc0e3f593b52174"
+    },
+    {
+      "path": "solo-organizer-private/replays/solo_m04.json.gz",
+      "sha256": "74fc239062c93ff4b886efb07b424378fd391e922d6ab655ac1e009237a125e9",
+      "evidence": [
+        "private path",
+        "identified map media"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "9ed6090e8743146fc66f1d8e2dc0e3f593b52174"
+    },
+    {
+      "path": "solo-organizer-private/replays/solo_m05.html",
+      "sha256": "13dba5e120fc0729c85ea6be9fd6844413b23fba8b604f5a427d910e751b6770",
+      "evidence": [
+        "private path",
+        "identified map media",
+        "matched terrain retired"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "8c1dc2b5ec58d6436c70f20886b5d76a9223ef7e"
+    },
+    {
+      "path": "solo-organizer-private/replays/solo_m05.json.gz!payload",
+      "sha256": "de960df236c9997816d32b78673de03bd4715aab0474884b90166da096b4b203",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "266577d5ef8774e02a8466292443ba87ca14589a"
+    },
+    {
+      "path": "solo-organizer-private/replays/solo_m05.json.gz",
+      "sha256": "86215eae6edae490104e3593e39c71d39a212c0b6a57fb4b12533d2aa2b0d8de",
+      "evidence": [
+        "private path",
+        "identified map media"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "266577d5ef8774e02a8466292443ba87ca14589a"
+    },
+    {
+      "path": "solo-organizer-private/replays/solo_m06.json.gz!payload",
+      "sha256": "4d67a2a507dacdc730b76202ddec18446370028496a498c997e08b84582516e0",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "0c173ff9cb663c27de44541b7f029fdcbd65ca44"
+    },
+    {
+      "path": "solo-organizer-private/replays/solo_m06.json.gz",
+      "sha256": "22dcd8fd8efe1d74626b499ba38228783dbe7c2116202ab53a3edc154b2efcbe",
+      "evidence": [
+        "private path",
+        "identified map media"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "0c173ff9cb663c27de44541b7f029fdcbd65ca44"
+    },
+    {
+      "path": "solo-organizer-private/solo_all_trials.json.gz!payload",
+      "sha256": "ada0f38907f127f9332ae75a0e9edf87933249a45a6d4652406d4771a88e0da3",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "a941b289b1bf7e3ae6c15e8240f8a8460ec02ccd"
+    },
+    {
+      "path": "solo-organizer-private/solo_all_trials.json.gz",
+      "sha256": "552c5dd9c9e2ed1379d8cf727424755c17ec7b8be8e3fde02131ebd4b624a540",
+      "evidence": [
+        "private path"
+      ],
+      "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+      "blob": "a941b289b1bf7e3ae6c15e8240f8a8460ec02ccd"
+    }
+  ]
+}

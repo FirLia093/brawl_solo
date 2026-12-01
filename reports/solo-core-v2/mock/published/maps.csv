@@ -1,0 +1,5 @@
+﻿entrant_id,controller,games,points,points_per_game,map_id
+demo-a,Astra（样例操控者）,80,160,2.0,solo_m01
+demo-a,Astra（样例操控者）,80,160,2.0,solo_m02
+demo-b,Solo SDK 样例,80,0,0.0,solo_m01
+demo-b,Solo SDK 样例,80,0,0.0,solo_m02

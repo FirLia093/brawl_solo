@@ -1,0 +1,18 @@
+{
+  "first_batch": {
+    "added": 8,
+    "complete": 8,
+    "db_write_seconds": 0.03991820000373991,
+    "expected": 160,
+    "wall_seconds": 1.147803899999417
+  },
+  "final_batch": {
+    "added": 152,
+    "complete": 160,
+    "db_write_seconds": 0.6376060999973561,
+    "expected": 160,
+    "wall_seconds": 22.460919199998898
+  },
+  "official_coverage_games": 32400,
+  "official_coverage_pairs": 16200
+}

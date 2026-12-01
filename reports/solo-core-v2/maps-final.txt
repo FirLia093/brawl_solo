@@ -1,0 +1,2 @@
+Static checks passed for 6 maps and 36 starts.
+1440 legal games completed.

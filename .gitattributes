@@ -3,3 +3,9 @@
 * -text
 
 sdk/solo_rules_data.hpp whitespace=cr-at-eol
+
+# Preserve the native Windows line endings of original acceptance evidence.
+reports/solo-core-v2/*.txt whitespace=cr-at-eol
+reports/solo-core-v2/mock/**/*.csv whitespace=cr-at-eol
+reports/solo-core-v2/mock/mirror.html whitespace=cr-at-eol
+reports/solo-core-v2/mock/receipt.json whitespace=cr-at-eol

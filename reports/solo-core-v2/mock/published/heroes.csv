@@ -1,0 +1,11 @@
+﻿entrant_id,controller,games,points,points_per_game,hero_id,hero,rank,bootstrap95
+demo-a,Astra（样例操控者）,32,64,2.0,0,Fable,1,"[2.0, 2.0]"
+demo-b,Solo SDK 样例,32,0,0.0,0,Fable,2,"[0.0, 0.0]"
+demo-a,Astra（样例操控者）,32,64,2.0,1,豆包 Seed,1,"[2.0, 2.0]"
+demo-b,Solo SDK 样例,32,0,0.0,1,豆包 Seed,2,"[0.0, 0.0]"
+demo-a,Astra（样例操控者）,32,64,2.0,2,Grok,1,"[2.0, 2.0]"
+demo-b,Solo SDK 样例,32,0,0.0,2,Grok,2,"[0.0, 0.0]"
+demo-a,Astra（样例操控者）,32,64,2.0,3,Sol,1,"[2.0, 2.0]"
+demo-b,Solo SDK 样例,32,0,0.0,3,Sol,2,"[0.0, 0.0]"
+demo-a,Astra（样例操控者）,32,64,2.0,4,Astra,1,"[2.0, 2.0]"
+demo-b,Solo SDK 样例,32,0,0.0,4,Astra,2,"[0.0, 0.0]"

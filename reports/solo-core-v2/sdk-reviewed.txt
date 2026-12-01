@@ -1,0 +1,1 @@
+PASS: 6 maps, 1475 scenarios, 242594 steps, 81 wire samples, 128 illegal actions, 91 walls, 250 wins, 76 draws, 50.30 s

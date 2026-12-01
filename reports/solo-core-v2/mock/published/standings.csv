@@ -1,0 +1,3 @@
+﻿entrant_id,controller,games,points,points_per_game,rank,bootstrap95
+demo-a,Astra（样例操控者）,160,320,2.0,1,"[2.0, 2.0]"
+demo-b,Solo SDK 样例,160,0,0.0,2,"[0.0, 0.0]"
