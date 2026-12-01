@@ -4,3 +4,12 @@ build/
 __pycache__/
 *.pyc
 maps/solo_hidden.json
+
+solo-organizer-private/
+*.key
+*.fernet
+*.sqlite*
+*.db
+*.exe
+submissions/
+private/
