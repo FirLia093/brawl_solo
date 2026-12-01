@@ -1,16 +1,60 @@
 {
   "version": 1,
   "pool": "phase1-solo",
-  "size": [17, 15],
+  "size": [
+    17,
+    15
+  ],
   "maps": [
-    {"id": "solo_m01", "name": "开阔战场", "access": "public", "category": "open", "weight": 1},
-    {"id": "solo_m02", "name": "掩体迷城", "access": "public", "category": "walls", "weight": 1},
-    {"id": "solo_m03", "name": "草丛猎场", "access": "public", "category": "grass", "weight": 1},
-    {"id": "solo_m04", "name": "交错峡谷", "access": "organizer", "category": "walls", "weight": 1},
-    {"id": "solo_m05", "name": "环形废墟", "access": "organizer", "category": "walls", "weight": 1},
-    {"id": "solo_m06", "name": "综合竞技场", "access": "organizer", "category": "mixed", "weight": 1}
+    {
+      "id": "solo_m01",
+      "name": "开阔战场",
+      "access": "public",
+      "category": "open",
+      "weight": 1
+    },
+    {
+      "id": "solo_m02",
+      "name": "掩体迷城",
+      "access": "public",
+      "category": "walls",
+      "weight": 1
+    },
+    {
+      "id": "solo_m03",
+      "name": "草丛猎场",
+      "access": "public",
+      "category": "grass",
+      "weight": 1
+    },
+    {
+      "id": "solo_m04",
+      "name": "交错峡谷",
+      "access": "organizer",
+      "category": "open",
+      "weight": 1
+    },
+    {
+      "id": "solo_m05",
+      "name": "环形废墟",
+      "access": "organizer",
+      "category": "walls",
+      "weight": 1
+    },
+    {
+      "id": "solo_m06",
+      "name": "综合竞技场",
+      "access": "organizer",
+      "category": "mixed",
+      "weight": 1
+    }
   ],
   "public_file": "maps/solo_public.json",
   "organizer_file": "maps/solo_hidden.json",
-  "freeze_status": "candidate"
+  "freeze_status": "private-candidates-awaiting-approval",
+  "retired_terrain_sha256": [
+    "3d86ab30bdffd604a112e37e1f0acf8fbd8892a8011265ef068bf1d928ef455b",
+    "7d688fe998796ebac8ed3a40e2e6cd63cf4730b354b2753efb4b2173034b53b4",
+    "8eb3fccd2d85bcf8f6b9e48894f55c69c187f93954d98f87dc7ce1f2cf27161e"
+  ]
 }

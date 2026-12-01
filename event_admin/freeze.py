@@ -19,17 +19,18 @@ def layout_hash(layout):
 
 def materials(kit, calibration=None):
     import league
-    from maps import MAP_FILES
+    from engine.maps import MAP_FILES
 
     if (ROOT / "CONDITIONS.md").is_file():
         direct = ["CONDITIONS.md", "RULES.md", "RESOURCE_LIMITS.md", "assets/heroes/catalog.json",
-                  "adapter.py", "engine.py", "combat.py", "geometry.py", "rules.py", "maps.py",
+                  "adapter.py", "engine/__init__.py", "engine/game.py", "engine/combat.py", "engine/geometry.py", "engine/rules.py", "engine/maps.py",
                   "package.py", "practice.py", "clock.py", "player_kit/prompt.md"]
     else:
         raise ValueError("the judge copy is missing CONDITIONS.md")
     files = [ROOT / p for p in direct] + list(MAP_FILES)
     files += sorted((ROOT / "sdk").glob("*.hpp"))
     files += sorted((ROOT / "event_admin").glob("*.py")) + [ROOT / "event_admin/hyperv_gate.ps1"]
+    files += [ROOT / "integration/audit_exposure.py"]
     result = {p.relative_to(ROOT).as_posix(): digest(p.read_bytes()) for p in files}
     result.update({"referee/" + key: value for key, value in league.host_fingerprints().items()})
     with ZipFile(kit) as z:
@@ -42,8 +43,9 @@ def materials(kit, calibration=None):
 
 def freeze_event(root, config_path, calibration=None):
     import league
+    from isolated import INIT_CPU_MS, STEP_CPU_MS, FORMAL_TIMEOUT_LIMIT, HARD_STEP_MS, GAME_EXCESS_MS, MEMORY_MIB
     from cpu_policy import Calibration
-    from maps import MAPS
+    from engine.maps import MAPS
     from .solo import audit_solo, draw_solo
 
     cfg = read(config_path)
@@ -62,8 +64,8 @@ def freeze_event(root, config_path, calibration=None):
         if (not isinstance(map_ids, list) or len(set(map_ids)) != len(map_ids)
                 or not set(map_ids) <= {k for k, v in MAPS.items() if len(v["spawns"]) == 2}):
             raise ValueError("invalid mirror map pool for this judge")
-        if type(initial) is not int or not 1 <= initial <= 6 or not map_ids:
-            raise ValueError("confirm the calculated game count and 1–6 initial states")
+        if type(initial) is not int or initial < 1 or not map_ids:
+            raise ValueError("confirm the calculated game count and a positive seed count")
         count = len(roster) * (len(roster) - 1) // 2 * len(map_ids) * initial * 5 * 4 * 2
         if cfg["games"] != count:
             raise ValueError(f"confirm the calculated game count of {count}")
@@ -76,16 +78,25 @@ def freeze_event(root, config_path, calibration=None):
             from .compile import validate_profile
             validate_profile(cfg["toolchain"])
             ids = {item["id"] for item in read(ROOT / "MAP_MANIFEST.json")["maps"]}
-            if set(map_ids) != ids or calibration is None:
-                raise ValueError("formal evaluation needs the six candidate map IDs and judge calibration")
+            if set(map_ids) != {"solo_m04", "solo_m05", "solo_m06"} or calibration is None:
+                raise ValueError("formal evaluation needs the three private map IDs and judge calibration")
             Calibration(calibration).slots(2, workers)
             if set(cfg["map_history"]) != ids:
                 raise ValueError("provide all six map history rulings")
+            retired = set(read(ROOT / "MAP_MANIFEST.json")["retired_terrain_sha256"])
+            terrains = [digest("\n".join(MAPS[m]["rows"]).encode()) for m in ids]
+            if retired.intersection(terrains) or len(set(terrains)) != len(ids):
+                raise ValueError("published or repeated layout cannot be used for blind evaluation")
+            if cfg.get("practice_edition") != read(ROOT / "RELEASE.json")["edition"]:
+                raise ValueError("approve all practice binaries for this exact edition")
             for map_id, item in cfg["map_history"].items():
                 if (item["status"] not in ("public", "private-verified")
                         or (map_id in {"solo_m01", "solo_m02", "solo_m03"} and item["status"] != "public")
+                        or (map_id in map_ids and item["status"] != "private-verified")
                         or not item["evidence"].strip() or item["layout_sha256"] != layout_hash(MAPS[map_id])):
                     raise ValueError(f"map exposure has not been resolved for exact layout {map_id}")
+        elif not set(map_ids) <= {"solo_m01", "solo_m02", "solo_m03"}:
+            raise ValueError("published rehearsals require public development maps")
         elif calibration or cfg.get("toolchain") != {"kind": "msvc-rehearsal"}:
             raise ValueError("rehearsals use the fixed MSVC sample profile")
         if cfg.get("formal_practice"):
@@ -99,7 +110,14 @@ def freeze_event(root, config_path, calibration=None):
             cfg["formal_practice"] = None
         key = secrets.token_hex(32)
         rows = draw_solo(roster, map_ids, initial, key)
-        doc = dict(version=3, profile="solo", event=state["id"], roster=roster, key=key, rows=rows,
+        from engine.maps import terrain, seeded_spawns
+        from .solo import map_seeds
+        for m, seeds in map_seeds(map_ids, initial, key).items():
+            rows_m, walls, *_ = terrain(m, 0)
+            starts = {tuple(seeded_spawns(rows_m, walls, MAPS[m]["spawns"], seed)[0]) for seed in seeds}
+            if len(starts) != initial:
+                raise ValueError("duplicate physical starts in seed pool")
+        doc = dict(version=4, rehearsal=state["rehearsal"], profile="solo", event=state["id"], roster=roster, key=key, rows=rows,
                    maps={m: {"category": MAPS[m]["category"], "layout_sha256": layout_hash(MAPS[m])}
                          for m in map_ids}, variants=initial,
                    rules=league.registered_game().fingerprint, host=league.host_fingerprints())
@@ -107,6 +125,8 @@ def freeze_event(root, config_path, calibration=None):
         schedule = encode(doc)
         kit = root / "player-kit.zip"
         from package import verify_player_kit
+        if formal and set(cfg.get("practice_binaries") or {}) != {"bots/weak.exe", "bots/mid.exe", "bots/strong.exe"}:
+            raise ValueError("three approved practice hashes are required")
         verify_player_kit(kit, cfg.get("practice_binaries"))
         hashes = materials(kit, calibration)
         if hashes["player-kit.zip"] != state["kit_sha256"]:
@@ -117,7 +137,8 @@ def freeze_event(root, config_path, calibration=None):
         manifest = dict(version=1, event=state["id"], sealed_utc=utc(time()), rehearsal=state["rehearsal"],
                         schedule_sha256=digest(schedule), files=hashes, config=cfg,
                         scoring="solo-paired-2-1-0-v1", resources=dict(init_wall_ms=2000, step_wall_ms=250,
-                        init_cpu_ms=2000, step_cpu_ms=10, memory_mib=256, seat_processes=1, seat_cpus=1))
+                        init_cpu_ms=INIT_CPU_MS, step_cpu_ms=STEP_CPU_MS, cpu_timeout_count=FORMAL_TIMEOUT_LIMIT, hard_step_ms=HARD_STEP_MS,
+                        game_excess_ms=GAME_EXCESS_MS, memory_mib=MEMORY_MIB, seat_processes=1, seat_cpus=1))
         commitment = digest(encode(manifest))
         write(root / "manifest.private.json", manifest)
         public = dict(event=state["id"], commitment=commitment, schedule_sha256=manifest["schedule_sha256"],
@@ -147,7 +168,7 @@ def check(root, state, current=True):
 def map_audit(checkout):
     """Scan reachable JSON blobs in a verified public mirror for exact map layouts."""
     import subprocess
-    from maps import MAPS
+    from engine.maps import MAPS
 
     def git(*args):
         return subprocess.run(["git", "-C", str(checkout), *args], check=True, capture_output=True).stdout
@@ -169,6 +190,11 @@ def map_audit(checkout):
                 continue
             if name := hashes.get(layout_hash(layout)):
                 matches[name].append({"blob": sha, "path": path})
-    return {"matches": matches, "scope": "exact layout in reachable JSON blobs of supplied checkout",
+    from integration.audit_exposure import audit as audit_archives
+    from engine.maps import MAP_FILES
+    extended = audit_archives(history=True, checkout=Path(checkout),
+                              candidates=next((p for p in MAP_FILES
+                                               if p.name == "solo_hidden.json"), None))
+    return {"archives_and_media": extended, "matches": matches, "scope": "exact layout in reachable JSON blobs of supplied checkout",
             "layout_sha256": layouts,
             "refs": git("for-each-ref", "--format=%(refname) %(objectname)").decode().splitlines()}

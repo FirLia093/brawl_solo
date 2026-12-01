@@ -14,17 +14,17 @@ PUBLIC = (
     "adapter.py",
     "arena.py",
     "assets/heroes/catalog.json",
-    "combat.py",
+    "engine/combat.py",
     "cpu_calibrate.py",
     "cpu_policy.py",
-    "engine.py",
-    "geometry.py",
+    "engine/__init__.py", "engine/game.py",
+    "engine/geometry.py",
     "hero_catalog.py",
     "isolated.py",
     "local_metrics.py",
     "match.py",
-    "maps.py",
-    "rules.py",
+    "engine/maps.py",
+    "engine/rules.py",
     "build_native.cmd",
     "build.py",
     "clock.py",
@@ -36,7 +36,7 @@ PUBLIC = (
     "sdk/solo_observation.hpp",
     "sdk/solo_rules_data.hpp",
     "sdk/solo_sim.hpp",
-    "sdk/API.md",
+    "API.md",
     "sdk/player.cpp",
     "maps/solo_public.json",
     "view.py",
@@ -64,16 +64,22 @@ def public_entries(bots=None, sparring=False):
     if OUTPUT.read_text(encoding="ascii") != generate():
         raise ValueError("SDK rule stamp is stale. Review the C++ rules and run the differential suite.")
     entries = {name: (ROOT / name).read_bytes() for name in PUBLIC}
-    for name in ("README.md", "HEROES.md", "prompt.md", "notes.md"):
+    for name in ("README.md", "prompt.md", "notes.md"):
         entries[name] = (ROOT / "player_kit" / name).read_bytes()
     if sparring:
+        for level in ("weak", "mid", "strong"):
+            name = f"tasks/{level}.md"
+            entries[name] = (ROOT / "player_kit" / name).read_bytes()
         entries["PRACTICE_TASK.md"] = (ROOT / "player_kit/PRACTICE_TASK.md").read_bytes()
         entries["README.md"] = ("# 正式陪练开发包\n\n请先读 [独立开发任务](PRACTICE_TASK.md)。\n\n".encode()
                                 + entries["README.md"])
     entries["RULES.md"] = (ROOT / "RULES.md").read_bytes()
-    entries["API.md"] = entries["sdk/API.md"]
+    entries["sdk/API.md"] = entries["API.md"]
+    entries["HEROES.md"] = (ROOT / "HEROES.md").read_bytes()
     entries["player.cpp"] = entries["sdk/player.cpp"]
-    entries["examples/example.cpp"] = (ROOT / "sdk" / "example.cpp").read_bytes()
+    for name in ("simulate_branch", "delay_compensation", "pathfinding", "cpu_budget"):
+        path = f"examples/{name}.cpp"
+        entries[path] = (ROOT / "sdk" / path).read_bytes()
     for f in FRAMEWORK:
         entries["ai_arena/" + f] = (ROOT / "ai_arena" / f).read_bytes()
     base = (ROOT / "practice.py").read_text(encoding="utf-8").rsplit("    serve()", 1)[0]
@@ -82,18 +88,19 @@ def public_entries(bots=None, sparring=False):
     if bots:
         for name in ("weak.exe", "mid.exe", "strong.exe"):
             path = bots / name
-            if path.is_file():
-                data = path.read_bytes()
-                if not data.startswith(b"MZ"):
-                    raise ValueError(f"expected a Windows executable: {path}")
-                entries["bots/" + name] = data
+            if not path.is_file():
+                raise ValueError(f"missing official practice binary: {name}")
+            data = path.read_bytes()
+            if not data.startswith(b"MZ"):
+                raise ValueError(f"expected a Windows executable: {path}")
+            entries["bots/" + name] = data
     return entries
 
 
 def verify_player_kit(path, approved_binaries=None):
     expected = public_entries()
     binaries = approved_binaries or {}
-    if not set(binaries) <= {"bots/weak.exe", "bots/mid.exe", "bots/strong.exe"}:
+    if binaries and set(binaries) != {"bots/weak.exe", "bots/mid.exe", "bots/strong.exe"}:
         raise ValueError("unexpected sparring binary")
     with ZipFile(path) as z:
         names = z.namelist()
@@ -103,7 +110,10 @@ def verify_player_kit(path, approved_binaries=None):
             if z.getinfo(name).file_size != len(data) or z.read(name) != data:
                 raise ValueError("player kit version mismatch: " + name)
         for name, digest in binaries.items():
-            if z.getinfo(name).file_size > 32*1024*1024 or hashlib.sha256(z.read(name)).hexdigest() != digest:
+            if z.getinfo(name).file_size > 32*1024*1024:
+                raise ValueError("oversized sparring binary: " + name)
+            data = z.read(name)
+            if not data.startswith(b"MZ") or hashlib.sha256(data).hexdigest() != digest:
                 raise ValueError("unapproved sparring binary: " + name)
 
 
@@ -117,6 +127,7 @@ def build(output=None, bots=None, sparring=False):
         with ZipFile(temp, "w") as archive:
             for name, data in sorted(entries.items()):
                 item = ZipInfo(name, date_time=(2026, 11, 30, 0, 0, 0))
+                item.create_system = 0  # Stable ZIP headers across Windows and POSIX.
                 item.compress_type = ZIP_DEFLATED
                 archive.writestr(item, data)
         temp.replace(output)

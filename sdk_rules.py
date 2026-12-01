@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from rules import HEROES
+from engine.rules import HEROES
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "sdk" / "solo_rules_data.hpp"
@@ -13,7 +13,7 @@ OUTPUT = ROOT / "sdk" / "solo_rules_data.hpp"
 def generate():
     hashes = ",\n    ".join(
         f'{{"{name}", "{hashlib.sha256((ROOT / name).read_text(encoding="utf-8").encode()).hexdigest()}"}}'
-        for name in ("rules.py", "combat.py", "engine.py", "geometry.py")
+        for name in ("engine/rules.py", "engine/combat.py", "engine/__init__.py", "engine/game.py", "engine/geometry.py", "engine/maps.py")
     )
     heroes = []
     for h in HEROES:
@@ -55,4 +55,4 @@ if __name__ == "__main__":
         if not OUTPUT.exists() or OUTPUT.read_text(encoding="ascii") != result:
             cli.exit(1, "Python rules changed. Review the SDK, regenerate the stamp and run differential tests.\n")
     else:
-        OUTPUT.write_text(result, encoding="ascii")
+        OUTPUT.write_bytes(result.replace("\n", "\r\n").encode("ascii"))

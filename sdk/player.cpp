@@ -1,13 +1,21 @@
 #include "solo.hpp"
 
 struct Player {
-    solo::GameInfo info;
-
-    void init(const solo::GameInfo& game) { info = game; }
+    solo::MapState map;
+    void init(const solo::GameInfo& info) { map = info.map; }
 
     solo::Action decide(const solo::Observation& obs) {
-        // Example input: walk toward the map center. Replace this with your policy.
-        return {solo::unit(info.map.center() - obs.me.pos), {}, solo::Ability::none};
+        for (auto cell : obs.broken) map.destroy(cell);
+        const auto target = obs.enemies.empty() ? map.center() : obs.enemies.front().pos;
+        const auto path = solo::shortest_path(map, solo::cell_of(obs.me.pos), solo::cell_of(target));
+        solo::Action action{};
+        if (path.size() > 1)
+            action.move = solo::unit(solo::cell_center(path[1]) - obs.me.pos);
+        if (!obs.enemies.empty() && !map.obscured(obs.me.pos, target)) {
+            action.aim = target;
+            action.act = solo::Ability::attack;
+        }
+        return action;
     }
 };
 

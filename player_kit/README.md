@@ -11,9 +11,9 @@ python clock.py
 python build.py --show
 python build.py player.cpp
 python match.py check player.cpp
-python match.py play player.cpp weak --out first-match
+python match.py play player.cpp novice --out first-match
 python match.py replay first-match/local-00000.json.gz
-python match.py duel player.cpp mid --hero all --games 40 --workers 2
+python match.py duel player.cpp navigator --hero all --games 40 --workers 2
 ```
 
 打开命令打印的 HTML。用时间轴或上一步、下一步定位，切换裁判或席位视角。裁判角度显示起手、发射、伤害和拆墙。席位角度重建实际 TURN，包括即时自身、公开圈线和四步延迟的外部观察。
@@ -37,8 +37,8 @@ python match.py compare player.cpp v1.cpp --map all --workers 2 --out comparison
 
 - `check` 在一张图跑全 20 配装和两个出生侧，共 40 局，逐局保存并复算回放。加 `--map all` 检查三张公开图。结果区分正常、资源警告、非法动作或协议错误、退出或崩溃、超时及尚未覆盖。引擎可用空动作继续，因此完整局长和 Bot 无故障完成分别记录。
 - `play` 单局，默认保存回放。`profile` 单局，在 JSON 中查看双方的详细资源。`duel` 默认换边，加 `--replays` 保存回放。`compare` 默认覆盖全英雄、全配装，成对生成回放。
-- 地图为 `solo_m01`、`solo_m02`、`solo_m03`。例如 `python match.py play player.cpp weak --map solo_m02 --hero 2 --gadget 2 --star 1 --initial 3 --side 1`。批量能使用 `all` 的字段见子命令 `--help`。只给 `--hero all` 时，`duel` 默认遍历四种配装。
-- `--seed N` 接受非负裁判种子，按 `((初态 × 4 + 配装索引) × 5 + 英雄ID) × 2 + 出生侧` 解码。配装索引 0–3 依次为 G1S1、G1S2、G2S1、G2S2。显式选项覆盖对应字段，镜像规则确定性运行，种子高位不改变局面。批量额外轮次在未指定种子或初态时按六种初态轮转。`--games` 是总局数，须覆盖所选场景，并在换边时为偶数。三张图六初态全配装共 720 局。
+- 地图为 `solo_m01`、`solo_m02`、`solo_m03`。例如 `python match.py play player.cpp novice --map solo_m02 --hero 2 --gadget 2 --star 1 --initial 3 --side 1`。批量能使用 `all` 的字段见子命令 `--help`。只给 `--hero all` 时，`duel` 默认遍历四种配装。
+- `--seed N` 接受 uint64，仅用于出生偏移。英雄、配装及出生侧用独立参数指定。兼容选项 --initial 0…5 或 all 选择编号种子。额外轮次可连续取更多种子。
 - 结果目录有 `report.json` 和所选回放，回放路径相对结果目录。`--workers N` 控制并行局数。返回码 0 表示两席无动作或运行故障，1 表示至少一席或一局故障，2 表示构建、配置或入口失败。
 
 ## 快速与正式限制
@@ -58,7 +58,7 @@ python match.py check player.cpp --mode formal --calibration calibration.json
 
 ## 陪练与回放核对
 
-`weak`、`mid`、`strong` 默认指向现有工程的三个 Python 测试档。主办方可把原生替换件分别放入 `bots/weak.exe`、`bots/mid.exe`、`bots/strong.exe`。同名 EXE 自动优先。正式模式可选原生 `template`，也可直接指定 C++ 源码或 EXE。快速模式也支持可信 Python 对手。
+本版提供 novice、navigator、tracker 三个工程测试 Bot。weak、mid、strong 保留给将来通过审批的 EXE。正式资源模式可用 template 或原生程序。
 
 ```powershell
 python match.py replay first-match/local-00000.json.gz --verify-only

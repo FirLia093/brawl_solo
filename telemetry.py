@@ -2,8 +2,8 @@
 
 from collections import Counter, defaultdict
 from math import dist
-from geometry import add, sub, scale, move, circle, wall_hit
-from rules import HEROES
+from engine.geometry import add, sub, scale, move, circle, wall_hit
+from engine.rules import HEROES
 
 
 class Telemetry:

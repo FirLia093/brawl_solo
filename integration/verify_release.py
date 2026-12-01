@@ -1,5 +1,4 @@
-"""Rebuild distribution archives and independently verify the published mock evidence."""
-from hashlib import sha256
+"""Rebuild current development archives and check the public delivery contract."""
 import json
 from pathlib import Path
 import sys
@@ -8,21 +7,20 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from ai_arena.data import read_document
-from ai_arena.referee import verify_replay
-from event_admin.results import recompute
-from league import registered_game
 from package import OUTPUT_ZIP, build, verify_player_kit
 
 
 def verify():
     receipts = {}
-    required = ("README RULES HEROES API CONDITIONS PROJECT ARCHITECTURE ROADMAP TASKS PROGRESS "
-                "DECISIONS SECURITY TEST_REPORT KNOWN_ISSUES HANDOFF PERFORMANCE ORGANIZER").split()
-    if not all((ROOT / (name + ".md")).is_file() for name in required):
-        raise ValueError("missing project document")
-    if (ROOT/"API.md").read_bytes() != (ROOT/"sdk/API.md").read_bytes():
-        raise ValueError("API documentation diverged")
+    required = ("README RULES HEROES API RESOURCE_LIMITS CONDITIONS ARCHITECTURE SECURITY HANDOFF "
+                "ORGANIZER AGENTS docs/EVENT_CONDITIONS").split()
+    for name in required:
+        if not (ROOT / (name + ".md")).is_file():
+            raise ValueError("missing release document: " + name)
+
+    from integration.audit_exposure import audit
+    if audit()["findings"]:
+        raise ValueError("private material found in publishable tree")
     with TemporaryDirectory() as scratch:
         for sparring, original in ((False, OUTPUT_ZIP), (True, ROOT/"dist/AI乱斗_第一期_Solo_正式陪练开发包.zip")):
             rebuilt, digest = build(Path(scratch)/original.name, sparring=sparring)
@@ -34,24 +32,7 @@ def verify():
                     raise ValueError("unexpected public maps")
                 receipts[original.name] = dict(sha256=digest, files=len(archive.namelist()))
         verify_player_kit(OUTPUT_ZIP)
-        run = ROOT/"reports/mock-solo"
-        publication = run/"published"
-        checksums = json.loads((publication/"SHA256.json").read_bytes())
-        if {p.name for p in publication.iterdir()} != set(checksums) | {"SHA256.json"}:
-            raise ValueError("unexpected published file list")
-        for name, digest in checksums.items():
-            if sha256((publication/name).read_bytes()).hexdigest() != digest:
-                raise ValueError(f"published file has changed: {name}")
-        commitment = json.loads((publication/"commitment.public.json").read_bytes())
-        if not commitment["rehearsal"] or receipts[OUTPUT_ZIP.name]["sha256"] != commitment["player_kit_sha256"]:
-            raise ValueError("mock event does not match the distribution")
-        scores = recompute(publication, Path(scratch)/"scores.json")
-        if scores != json.loads((publication/"results.json").read_bytes()):
-            raise ValueError("standings do not reproduce")
-        replay = read_document(run/"mirror.json.gz")
-        verified = verify_replay(replay, registered_game())
-    return dict(packages=receipts, mock_games=scores["matches"], mock_replay_steps=verified["steps"],
-                published_files_verified=len(checksums))
+    return dict(packages=receipts)
 
 
 if __name__ == "__main__":

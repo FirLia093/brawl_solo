@@ -24,8 +24,7 @@ from cpu_policy import Calibration
 from hero_catalog import HERO_CATALOG
 from isolated import MEMORY_MIB, STEP_CPU_MS, apply_forfeits, play_official
 from local_metrics import MeasuredLocalBot
-from maps import MAPS
-from rules import decode_setup, encode_setup
+from engine.maps import MAPS
 from view import export
 
 ROOT = build.ROOT
@@ -55,15 +54,16 @@ def resolve(name, role, mode):
     elif name in PRACTICE:
         path = ROOT / "bots" / f"{name}.exe"
         if not path.is_file():
-            if mode == "formal":
-                raise ValueError(f"{name} 缺少 {path.name}。正式模式可用 template 或原生 C++17 Bot。")
-            path = ROOT / "bots" / f"{PRACTICE[name]}.py"
-            if not path.is_file():
-                # Repository checkout uses the same existing practice bot with a selected level.
-                base = (ROOT / "practice.py").read_text(encoding="utf-8").rsplit("    serve()", 1)[0]
-                content = (base + f"    serve({list(PRACTICE).index(name)})\n").encode("utf-8")
-                return Player(role, Artifact("python", content, sha256(content))), dict(
-                    input=name, artifact=f"practice.py ({PRACTICE[name]})", sha256=sha256(content))
+            raise ValueError(f"正式陪练 {name} 尚未安装。工程测试可使用 novice、navigator 或 tracker。")
+    elif name in PRACTICE.values():
+        path = ROOT / "bots" / f"{name}.py"
+        if mode == "formal":
+            raise ValueError("正式资源模式需要原生程序")
+        if not path.is_file():
+            base = (ROOT / "practice.py").read_text(encoding="utf-8").rsplit("    serve()", 1)[0]
+            content = (base + f"    serve({list(PRACTICE.values()).index(name)})\n").encode("utf-8")
+            return Player(role, Artifact("python", content, sha256(content))), dict(
+                input=name, artifact=f"practice.py ({name})", sha256=sha256(content))
     else:
         path = Path(name).resolve()
     detail = (build.compile_source(path) if path.suffix.lower() in {".cpp", ".cc", ".cxx"}
@@ -76,7 +76,9 @@ def resolve(name, role, mode):
 
 def plan(args):
     seed = args.seed if args.seed is not None else 0
-    initial, kit, heroes, sides = decode_setup(2, seed)
+    if not 0 <= seed < 2**64:
+        raise ValueError("seed must be uint64")
+    initial, kit, heroes, sides = seed, 0, [0, 0], [0, 1]
     first_side = sides[0] if args.side is None else args.side
     check = args.command == "check"
     compare = args.command == "compare"
@@ -106,10 +108,8 @@ def plan(args):
     for pair in range(games // width):
         map_id, hero, gadget, star, variant = settings[pair % len(settings)]
         if batch and args.initial is None and args.seed is None:
-            variant = (variant + pair // len(settings)) % 6
-        setup_seed = seed // 240 * 240 + encode_setup(
-            2, variant, (gadget - 1) * 2 + star - 1, [hero, hero], [first_side, 1 - first_side]
-        )
+            variant += pair // len(settings)
+        setup_seed = variant
         for flipped in range(width):
             setups.append(Scenario(map_id, setup_seed, variant, hero, gadget, star,
                                    first_side ^ flipped, pair, bool(flipped)))
@@ -169,7 +169,7 @@ def run(args):
     if args.mode == "formal":
         for slot in Calibration(args.calibration).slots(2, workers):
             slots.put(slot)
-    opponent = args.opponent or ("template" if args.mode == "formal" else "weak")
+    opponent = args.opponent or ("template" if args.mode == "formal" else "novice")
     a, a_info = resolve(args.source, "A", args.mode)
     b, b_info = resolve(opponent, "B", args.mode)
     registered = load_game("brawl_solo", ["adapter"])
@@ -181,7 +181,9 @@ def run(args):
     def execute(task):
         index, setup = task
         entries = (b, a) if setup.flipped else (a, b)
-        job = Match(registered, setup.map, setup.seed, entries, id=f"local-{index:05d}")
+        job = Match(registered, setup.map, setup.seed, entries, id=f"local-{index:05d}",
+                    setup=dict(hero=setup.hero, kit=(setup.gadget-1)*2 + setup.star-1,
+                               spawn_indices=[setup.spawn_a ^ setup.flipped, 1 ^ setup.spawn_a ^ setup.flipped]))
         row = vars(setup) | {"match_id": job.id}
         start = perf_counter()
         try:

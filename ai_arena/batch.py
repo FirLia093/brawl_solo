@@ -36,7 +36,8 @@ def load_batch(path: Path, modules: list[str]) -> list[Match]:
             if bot_file not in artifacts:
                 artifacts[bot_file] = Artifact.read(bot_file)
             seats.append(Player(name, artifacts[bot_file]))
-        jobs.append(Match(games[game_name], row["map"], row["seed"], tuple(seats), defaults, key))
+        jobs.append(Match(games[game_name], row["map"], row["seed"], tuple(seats), defaults, key, row.get("setup", dict(hero=0, kit=0, spawn_indices=[0, 1])
+                              if game_name == "brawl_solo" and row["map"].startswith("solo_m") else None)))
     return jobs
 
 

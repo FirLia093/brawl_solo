@@ -17,7 +17,8 @@ from .registry import RegisteredGame
 from .runner import Artifact, BotFault, LocalBot
 
 RESULT_VERSION = 1
-REPLAY_VERSION = 1
+REPLAY_VERSION = 2
+LEGACY_REPLAY_VERSION = 1
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,7 @@ class Match:
     players: tuple[Player, ...]
     limits: Limits = Limits()
     id: str = ""
+    setup: dict | None = None
 
     def __post_init__(self):
         if self.id == "":
@@ -110,10 +112,11 @@ def play(job: Match, record: bool = False, *, session_factory=None, execution="t
     phase = perf_counter()
     registered = job.game
     count = len(job.players)
-    game = registered.create(job.map_id, job.seed, count)
+    game = registered.create(job.map_id, job.seed, count, **({"setup": job.setup} if job.setup is not None else {}))
     metadata = {
         **_identity(registered), "match_id": job.id, "map": job.map_id, "seed": job.seed,
         "platform_version": __version__, "wire_version": WIRE_VERSION,
+        **({"setup": job.setup} if job.setup is not None else {}),
         "execution": execution, "wall_limits_ms": asdict(job.limits),
     }
     entries = [
@@ -190,6 +193,12 @@ def play(job: Match, record: bool = False, *, session_factory=None, execution="t
             actions = {}
             for seat, reply in _exchange(live, messages, sessions, job.limits.step_ms):
                 if isinstance(reply, BotFault):
+                    if reply.code == "cpu_timeout" and hasattr(reply, "reply"):
+                        try:
+                            parse_action(reply.reply, tick)
+                        except (ValueError, RecursionError):
+                            fault(seat, tick, "protocol")
+                            continue
                     fault(seat, tick, reply.code, reply.terminal)
                     continue
                 try:
@@ -227,11 +236,11 @@ def play(job: Match, record: bool = False, *, session_factory=None, execution="t
     result = {**metadata, "result_version": RESULT_VERSION, "steps": tick, "players": entries}
     if frames is None:
         return result, None
-    return result, {"replay_version": REPLAY_VERSION, "initial": initial, "frames": frames, "result": result}
+    return result, {"replay_version": REPLAY_VERSION if job.setup is not None else LEGACY_REPLAY_VERSION, "initial": initial, "frames": frames, "result": result}
 
 
 def verify_replay(replay: dict, registered: RegisteredGame) -> dict:
-    if replay["replay_version"] != REPLAY_VERSION:
+    if replay["replay_version"] != (REPLAY_VERSION if "setup" in replay["result"] else LEGACY_REPLAY_VERSION):
         raise ValueError("unsupported replay version")
     result = replay["result"]
     if result["result_version"] != RESULT_VERSION:
@@ -240,7 +249,7 @@ def verify_replay(replay: dict, registered: RegisteredGame) -> dict:
         raise ValueError("replay was recorded with a different adapter or engine")
     count = len(result["players"])
     _validate_setup(registered, result["map"], result["seed"], count)
-    game = registered.create(result["map"], result["seed"], count)
+    game = registered.create(result["map"], result["seed"], count, **({"setup": result["setup"]} if "setup" in result else {}))
     if replay["initial"] != game.snapshot():
         raise ValueError("initial state does not match the replay")
     for tick, frame in enumerate(replay["frames"]):

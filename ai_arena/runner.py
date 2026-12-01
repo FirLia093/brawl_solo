@@ -137,7 +137,11 @@ class PipeBot:
             decoded = line.decode("utf-8").removesuffix("\n").removesuffix("\r")
         except UnicodeError:
             raise BotFault("protocol") from None
-        self.check_reply(sample, (arrival - started) * 1000)
+        try:
+            self.check_reply(sample, (arrival - started) * 1000)
+        except BotFault as fault:
+            fault.reply = decoded
+            raise
         return decoded
 
     def stop(self):

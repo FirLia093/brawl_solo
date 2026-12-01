@@ -74,7 +74,9 @@ def _execute(args):
             raise FileExistsError(f"replay already exists: {args.replay}")
         game = load_game(args.game, args.adapter)
         match = Match(game, args.map, args.seed, tuple(map(_player, args.bot)),
-                      Limits(args.init_ms, args.step_ms), args.id)
+                      Limits(args.init_ms, args.step_ms), args.id,
+                      dict(hero=0, kit=0, spawn_indices=[0, 1]) if args.game == "brawl_solo"
+                      and args.map.startswith("solo_m") else None)
         result, replay = play(match, record=args.replay is not None)
         if args.replay is not None:
             publish_replay(args.replay, replay)

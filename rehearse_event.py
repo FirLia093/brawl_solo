@@ -34,14 +34,8 @@ def simulate(run):
     from zipfile import ZipFile
     with ZipFile(kit) as public_kit:
         sample = public_kit.read("player.cpp").decode("utf-8")
-    fixture = {
-        "demo-a": sample.replace("return {solo::unit", """if (!obs.enemies.empty()) {
-            auto target = obs.enemies.front().pos;
-            return {solo::unit(target - obs.me.pos), target, solo::Ability::attack};
-        }
-        return {solo::unit"""),
-        "demo-b": sample,
-    }
+    fixture = {"demo-a": sample, "demo-b": sample.replace("action.act = solo::Ability::attack;",
+                                                         "action.act = solo::Ability::none;")}
     roster = {"demo-a": "Astra（样例操控者）", "demo-b": "Solo SDK 样例"}
     duration = 10
     control.create(host, kit, duration, True)
@@ -145,10 +139,10 @@ def simulate(run):
     report = results.recompute(release, run / "independently-recomputed.json")
     assert read(release / "results.json") == report
     full = {f"seat-{i}": str(i) for i in range(10)}
-    maps = [f"solo_m{i:02d}" for i in range(1, 7)]
+    maps = [f"solo_m{i:02d}" for i in range(4, 7)]
     rows = draw_solo(full, maps, 6, "coverage-check")
-    pairs = audit_solo(dict(roster=full, maps=maps, variants=6, rows=rows))
-    assert len(rows) == 64800 and len(pairs) == 32400
+    pairs = audit_solo(dict(key="coverage-check", version=4, roster=full, maps=maps, variants=6, rows=rows))
+    assert len(rows) == 32400 and len(pairs) == 16200
     with control.state_at(host) as s:
         records = s["audit"]
     evidence = dict(transport="two separate seat processes with per-seat file relay; deliberate demo-b exchange outage",

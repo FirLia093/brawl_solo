@@ -1,0 +1,23 @@
+name: Solo development checks
+on: [push, pull_request]
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -B sdk_rules.py --check
+      - run: python -B -m unittest discover -v
+      - run: python -B integration/verify_release.py
+      - run: python -B integration/verify_archive.py
+      - run: python -B integration/audit_exposure.py
+      - run: |
+          g++ -std=c++17 -O2 -Isdk sdk/sdk_test.cpp -o /tmp/solo-sdk
+          python -B -m tests.test_sdk /tmp/solo-sdk
+          for example in sdk/examples/*.cpp; do
+            g++ -std=c++17 -O2 -Isdk "$example" -o /tmp/solo-example && /tmp/solo-example || exit 1
+          done

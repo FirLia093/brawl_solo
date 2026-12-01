@@ -6,10 +6,10 @@
 python build.py player.cpp
 python match.py play player.cpp template --out sample
 python match.py replay sample/local-00000.json.gz --verify-only
-& (python build.py examples/example.cpp --path)
+& (python build.py examples/examples/simulate_branch.cpp --path)
 ```
 
-`player.cpp` 是可提交的最小模板。`example.cpp` 是离线示例，在同一起点分别模拟等待与一次攻击，并打印两条分支的剩余生命。
+`player.cpp` 是可提交的最小模板。`examples/simulate_branch.cpp` 是离线示例，在同一起点分别模拟等待与一次攻击，并打印两条分支的剩余生命。
 
 ## 输入和动作
 
@@ -69,3 +69,5 @@ b.advance({}, 4);
 `cpu_time_ns()` 读当前线程累计 CPU 时间。`cpu_time_ns(true)` 读整个进程。`CpuTimer timer(true)` 可用 `timer.elapsed_ms()` 读取自构造以来的进程 CPU 毫秒数。计时不可用时返回 `-1`。Windows 的计量单位为 100 ns，记账可能成批更新，短间隔可能读到零。Windows 上也可用 `cpu_cycles()` 或 `cpu_cycles(true)` 获取更细粒度的工作量计数，返回 `optional<uint64_t>`，单位是周期。按实测限制每批分支数量，同时检查累计 CPU，并为协议处理预留时间。[Microsoft CPU 时间](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes) · [Microsoft 线程周期计数](https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-querythreadcycletime)
 
 正式裁判按进程记账，每步 10 ms，另有墙钟上限和 Windows 记账量化宽限。只在 `decide` 内计时会略去本步的解析与写出，线程计时还会略去其他线程的工作。`turn_cpu_budget_ms` 是公开预算常量。CPU 读数只用于限制计算量。
+
+examples/delay_compensation.cpp 演示按可见样本时刻外推。examples/pathfinding.cpp 读取格点路径。examples/cpu_budget.cpp 演示带上限的 CPU 检查。解压后用 python build.py examples/pathfinding.cpp --path 获得可执行文件。INIT 中的出生坐标已经过裁判合法性检查，可直接用于 SDK 假设状态。

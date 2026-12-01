@@ -70,8 +70,8 @@ def csv_table(path, rows):
 
 def public_result(result):
     cpu_keys = {"init_cpu_ms", "cpu_samples", "cpu_mean_ms", "cpu_p95_ms", "cpu_p99_ms", "cpu_max_ms",
-                "cpu_timeouts", "process_cpu_ms", "peak_commit_bytes", "wall_timeout_cpu_ms", "illegal_actions"}
-    result = {k: result[k] for k in ("match_id", "map", "seed", "engine_sha256", "steps",
+                "cpu_timeouts", "cpu_excess_ms", "cpu_termination", "tail_cpu_ms", "process_cpu_ms", "peak_commit_bytes", "wall_timeout_cpu_ms", "illegal_actions"}
+    result = {k: result[k] for k in ("match_id", "map", "seed", "setup", "engine_sha256", "steps",
                                       "ruling", "players") if k in result}
     for p in result["players"]:
         p.pop("stderr_tail", None)
@@ -149,6 +149,10 @@ def recompute(release, output):
             or judge["commitment"] != commitment["commitment"] or doc["rules"] != judge["engine"]
             or commitment["event"] != doc["event"] or commitment["games"] != len(doc["rows"])):
         raise ValueError("public commitments disagree")
+    if commitment["rehearsal"] != doc.get("rehearsal"):
+        raise ValueError("schedule and public commitment disagree on rehearsal status")
+    if not commitment["rehearsal"] and set(doc["maps"]) != {"solo_m04", "solo_m05", "solo_m06"}:
+        raise ValueError("formal standings require exactly the three blind maps")
     with gzip.open(release / "matches.jsonl.gz", "rb") as raw:
         report = summarize(doc, (json.loads(line) for line in raw), judge, judge["heroes"])
     if output.exists():
