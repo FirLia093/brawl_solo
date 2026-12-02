@@ -8,7 +8,7 @@ from ai_arena.data import read_document
 from ai_arena.referee import verify_replay
 from ai_arena.registry import load_game
 from hero_catalog import HERO_CATALOG
-from rules import HEROES
+from engine.rules import HEROES
 
 
 def export(replay, path, controller_names=None):
@@ -21,7 +21,7 @@ def export(replay, path, controller_names=None):
     registered = load_game("brawl_solo", ["adapter"])
     result = verify_replay(replay, registered)
     n = len(result["players"])
-    game = registered.create(result["map"], result["seed"], n)
+    game = registered.create(result["map"], result["seed"], n, **({"setup": result["setup"]} if "setup" in result else {}))
 
     def scene(events=()):
         world = game.snapshot()

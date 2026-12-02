@@ -22,9 +22,11 @@ inline constexpr std::array<HeroConfig, 5> heroes{{
 }};
 
 inline constexpr std::pair<std::string_view, std::string_view> rule_files[] = {
-    {"rules.py", "a88dd9629bfdf0197f310a7598d3fd4134185dceb070eeb044b19c00797d876c"},
-    {"combat.py", "93b1d09a2c392ee9643b0fd3023ac3030ddcbb75d12d9f39232cf7df6f222194"},
-    {"engine.py", "2002a4cd384d95c9be1f3830702ca501b61bae0c5cef4b10e90eb115ad756d8a"},
-    {"geometry.py", "65af2b8770f2e6270fb9f86eb8c7eb77c3912b5f88df5b5eac37f499fcc87802"}
+    {"engine/rules.py", "a88dd9629bfdf0197f310a7598d3fd4134185dceb070eeb044b19c00797d876c"},
+    {"engine/combat.py", "0f481488a60a48612cda359d9b81222f07608c282ef0439328de2d479506a287"},
+    {"engine/__init__.py", "28783d75cb5606578a413e7df43bf666f9f69cbe8b2ac29a2992327e30ebdc50"},
+    {"engine/game.py", "21fd955c92260131d556aacfe4607971e49bd8f5bf80ae5d4884dccb343a767a"},
+    {"engine/geometry.py", "65af2b8770f2e6270fb9f86eb8c7eb77c3912b5f88df5b5eac37f499fcc87802"},
+    {"engine/maps.py", "c92675bab7bf7e710dc10e659cc40de9b8cc1b5920030233fb5c253c4cd8ac44"}
 };
 }

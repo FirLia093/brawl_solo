@@ -5,7 +5,7 @@ from itertools import pairwise
 from random import Random
 from statistics import mean
 
-from rules import decode_setup
+from .solo import map_seeds
 
 from .solo import audit_solo
 
@@ -57,6 +57,7 @@ def summarize(doc, results, judge, heroes):
     cells = defaultdict(Counter)
     faults, outcomes = defaultdict(Counter), defaultdict(Counter)
     cpu_total, cpu_steps, cpu_init = defaultdict(list), defaultdict(list), defaultdict(list)
+    excess, terminations = defaultdict(float), defaultdict(Counter)
     durations, duration_by_map, refs = [], defaultdict(list), {}
     legs = {}
     for row, result in zip(doc["rows"], results, strict=True):
@@ -69,8 +70,10 @@ def summarize(doc, results, judge, heroes):
             raise ValueError("raw administrative ruling differs from entrant availability")
         leg = points(result)
         pair = tuple(sorted(row["seats"]))
-        var, kit, h, slots = decode_setup(2, row["seed"])
-        hero = h[0]
+        setup = row["setup"]
+        if result.get("setup") != setup:
+            raise ValueError("result loadout or spawn differs from schedule")
+        hero, kit, slots = setup["hero"], setup["kit"], setup["spawn_indices"]
         map_id = row["map"]
         steps = result["steps"]
         if steps is not None:
@@ -83,6 +86,9 @@ def summarize(doc, results, judge, heroes):
             seat, opponent = row["seats"][i], row["seats"][1 - i]
             faults[seat].update(f["code"] for f in p["faults"])
             resource = p.get("resources", {})
+            excess[seat] += resource.get("cpu_excess_ms", 0)
+            if reason := resource.get("cpu_termination"):
+                terminations[seat][reason] += 1
             if (cpu := resource.get("process_cpu_ms")) is not None:
                 cpu_total[seat].append(cpu)
             if (cpu := resource.get("init_cpu_ms")) is not None:
@@ -103,8 +109,9 @@ def summarize(doc, results, judge, heroes):
             for dimension, item in (("hero", hero), ("map", map_id), ("loadout", kit)):
                 matrix[seat, dimension, item].update(games=2, points=value)
     n_initial = doc["variants"]
+    seeds = map_seeds(map_ids, n_initial, doc["key"])
     games_per = (len(roster) - 1) * 5 * 4 * n_initial * 2
-    map_totals = {seat: {m: sum(sum(cells[seat, m, v].values()) for v in range(n_initial))
+    map_totals = {seat: {m: sum(sum(cells[seat, m, v].values()) for v in seeds[m])
                          for m in map_ids} for seat in roster}
     totals = {p: matrix[p, "total", None]["points"] for p in roster}
     ranking = ranks(totals)
@@ -114,7 +121,7 @@ def summarize(doc, results, judge, heroes):
     hero_draws = defaultdict(list)
     divisor = games_per * len(map_ids)
     for _ in range(SAMPLES):
-        selection = [(m, rng.randrange(n_initial)) for m in map_ids for _ in range(n_initial)]
+        selection = [(m, rng.choice(seeds[m])) for m in map_ids for _ in range(n_initial)]
         for p in roster:
             h_samples = [sum(cells[p, m, v][h] for m, v in selection) for h in range(5)]
             draws[p].append(sum(h_samples) / divisor)
@@ -161,7 +168,7 @@ def summarize(doc, results, judge, heroes):
         leave_one_map_out=leave_out, durations=dict(overall=duration_stats(durations),
                     by_map={m: duration_stats(duration_by_map[m]) for m in map_ids}),
         faults={p: dict(faults[p]) for p in ordered},
-        cpu={p: dict(process_ms=duration_stats(cpu_total[p]), init_ms=duration_stats(cpu_init[p]),
+        cpu={p: dict(excess_ms=excess[p], cpu_terminations=dict(terminations[p]), process_ms=duration_stats(cpu_total[p]), init_ms=duration_stats(cpu_init[p]),
                      step_samples=sum(n for n, _ in cpu_steps[p]),
                      step_weighted_mean_ms=(sum(n * v for n, v in cpu_steps[p]) / sum(n for n, _ in cpu_steps[p])
                                             if cpu_steps[p] else None)) for p in ordered},

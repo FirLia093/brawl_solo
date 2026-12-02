@@ -1,46 +1,61 @@
-"""Full-factorial mirror Solo schedule with independently checked cell coverage."""
-
+"""Version 4 Solo schedules. Seeds are common to the whole field on each map."""
+from hashlib import sha256
 from itertools import combinations, product
 from random import Random
 
-from rules import decode_setup, encode_setup
+
+def map_seeds(map_ids, count, key):
+    if type(count) is not int or count < 1:
+        raise ValueError("expected a positive seed count")
+    return {m: [int.from_bytes(sha256(f"solo-v4/{key}/{m}/{i}".encode()).digest()[:8], "big")
+                for i in range(count)] for m in sorted(map_ids)}
 
 
 def draw_solo(roster, map_ids, variants, key):
+    seeds = map_seeds(map_ids, variants, key)
     pool = list(product(combinations(sorted(roster), 2), sorted(map_ids), range(variants), range(5), range(4)))
     rng = Random(key)
     rng.shuffle(pool)
     rows = []
-    for idx, (pair, map_id, variant, hero, kit) in enumerate(pool):
-        first_side = rng.randrange(2)
-        for leg, side in enumerate((first_side, 1 - first_side)):
-            seats = rng.sample(pair, 2)
-            first_spawn = side if seats[0] == pair[0] else 1 - side
-            seed = encode_setup(2, variant, kit, [hero, hero], [first_spawn, 1 - first_spawn])
-            rows.append(dict(id=f"solo-{idx:06d}-{leg}", game="brawl_solo", map=map_id,
-                             seed=seed, seats=seats))
+    for idx, (pair, map_id, index, hero, kit) in enumerate(pool):
+        first = rng.randrange(2)
+        pair_id = f"solo-{idx:06d}"
+        for leg, side in enumerate((first, 1 - first)):
+            setup = dict(hero=hero, kit=kit, spawn_indices=[side, 1 - side])
+            rows.append(dict(id=f"{pair_id}-{leg}", pair_id=pair_id, game="brawl_solo", map=map_id,
+                             seed=seeds[map_id][index], setup=setup, seats=list(pair)))
     return rows
 
 
 def audit_solo(doc):
-    roster, map_ids, variants = list(doc["roster"]), list(doc["maps"]), doc["variants"]
-    if len(roster) < 2 or not map_ids or type(variants) is not int or not 1 <= variants <= 6:
-        raise ValueError("invalid Solo schedule dimensions")
-    expected = set(product(combinations(sorted(roster), 2), map_ids, range(variants), range(5), range(4), range(2)))
-    groups = {}
-    ids = set()
+    if doc.get("version") != 4:
+        raise ValueError("use the archived verifier for earlier schedule versions")
+    roster, maps, count = sorted(doc["roster"]), list(doc["maps"]), doc["variants"]
+    if doc.get("rehearsal") is False and set(maps) != {"solo_m04", "solo_m05", "solo_m06"}:
+        raise ValueError("formal schedule must contain exactly three blind maps")
+    if doc.get("rehearsal") is True and not set(maps) <= {"solo_m01", "solo_m02", "solo_m03"}:
+        raise ValueError("rehearsal publication requires public maps")
+    seeds = map_seeds(maps, count, doc["key"])
+    if len(roster) < 2 or not maps or any(len(set(pool)) != count for pool in seeds.values()):
+        raise ValueError("invalid Solo schedule dimensions or repeated seed")
+    expected = {(pair, m, seed, h, k, side) for pair in combinations(roster, 2) for m in maps
+                for seed, h, k, side in product(seeds[m], range(5), range(4), range(2))}
+    groups, pair_ids, ids = {}, {}, set()
     for row in doc["rows"]:
-        pair = tuple(sorted(row["seats"]))
-        if (len(row["seats"]) != 2 or row["id"] in ids or row["game"] != "brawl_solo"
-                or type(row["seed"]) is not int or not 0 <= row["seed"] < variants * 40):
+        seats, setup = row["seats"], row["setup"]
+        pair = tuple(sorted(seats))
+        slots = setup["spawn_indices"]
+        group = (pair, row["map"], row["seed"], setup["hero"], setup["kit"])
+        if (len(pair) != 2 or pair[0] == pair[1] or row["game"] != "brawl_solo"
+                or set(setup) != {"spawn_indices", "hero", "kit"} or sorted(slots) != [0, 1]
+                or any(type(x) is not int for x in [*slots, *group[2:]])
+                or row["id"] in ids or row["id"] not in (row["pair_id"]+"-0", row["pair_id"]+"-1")):
             raise ValueError("invalid mirror match")
-        variant, kit, heroes, slots = decode_setup(2, row["seed"])
-        group = pair, row["map"], variant, heroes[0], kit
-        cell = (*group, slots[row["seats"].index(pair[0])])
-        if cell not in expected:
+        cell = (*group, slots[seats.index(pair[0])])
+        if cell not in expected or pair_ids.setdefault(group, row["pair_id"]) != row["pair_id"]:
             raise ValueError("duplicate or out-of-scope mirror match")
-        expected.remove(cell)
         ids.add(row["id"])
+        expected.remove(cell)
         groups.setdefault(group, []).append(row["id"])
     if expected:
         raise ValueError("incomplete mirror coverage")

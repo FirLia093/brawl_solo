@@ -1,0 +1,2 @@
+{"package": "AI\u4e71\u6597_\u7b2c\u4e00\u671f_Solo_\u6b63\u5f0f\u966a\u7ec3\u5f00\u53d1\u5305.zip", "examples": 4, "replays": 120}
+{"package": "AI\u4e71\u6597_\u7b2c\u4e00\u671f_Solo_\u9009\u624b\u5f00\u53d1\u5de5\u5177\u5305.zip", "examples": 4, "replays": 2}

@@ -180,13 +180,13 @@ int main() {
                          2 * (SetThreadAffinityMask(GetCurrentThread(), system) != 0);
             }
         }
-        if (mode == "candidate" && tick == 20) {
-            burn(35);
+        if ((mode == "candidate" || mode == "severe") && tick == 20) {
+            burn(mode == "severe" ? 35 : 15);
             remembered = true;
         }
         if (mode == "repeated") burn(30);
         std::cout << "ACTION " << tick << ' ';
-        if (mode == "candidate") {
+        if (mode == "candidate" || mode == "severe") {
             if (tick == 19) std::cout << R"({"act":"attack","aim":[25,8]})";
             else if (tick == 20) std::cout << R"({"act":"super","move":[1,0]})";
             else if (remembered && tick == 21) std::cout << R"({"move":[0,1]})";

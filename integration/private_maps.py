@@ -5,7 +5,7 @@ from pathlib import Path
 from cryptography.fernet import Fernet
 
 ROOT = Path(__file__).resolve().parents[1]
-CAPSULE = ROOT / "host/solo-maps.fernet"
+
 
 
 def external(path):
@@ -27,16 +27,18 @@ if __name__ == "__main__":
     parser.add_argument("operation", choices=("pack", "restore"))
     parser.add_argument("key", type=Path)
     parser.add_argument("layouts", type=Path)
+    parser.add_argument("capsule", type=Path, help="external encrypted handoff file")
     args = parser.parse_args()
+    capsule = external(args.capsule)
     key, layouts = external(args.key), external(args.layouts)
     if args.operation == "pack":
         data = validate(layouts.read_bytes())
         secret = Fernet.generate_key()
         with key.open("xb") as f:
             f.write(secret)
-        with CAPSULE.open("xb") as f:
+        with capsule.open("xb") as f:
             f.write(Fernet(secret).encrypt(data))
     else:
-        data = validate(Fernet(key.read_bytes()).decrypt(CAPSULE.read_bytes()))
+        data = validate(Fernet(key.read_bytes()).decrypt(capsule.read_bytes()))
         with layouts.open("xb") as f:
             f.write(data)

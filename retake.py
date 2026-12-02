@@ -8,10 +8,12 @@ from pathlib import Path
 import sqlite3
 
 from league import identity, unpack
-from rules import decode_setup
+from engine.rules import decode_setup
 
 
 def block(row):
+    if "setup" in row:
+        return row["pair_id"]
     seats = row["seats"]
     variant, kit, heroes, _ = decode_setup(len(seats), row["seed"])
     return row["map"], tuple(sorted(seats)), variant, kit, heroes[0] if len(seats) == 2 else None

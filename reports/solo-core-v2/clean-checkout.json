@@ -1,0 +1,35 @@
+{
+  "commit": "1f1e14d22774c67d7c45cedb8154a2b69ed3f8d8",
+  "current": {
+    "packages": {
+      "AI乱斗_第一期_Solo_选手开发工具包.zip": {
+        "sha256": "c38420dd6d4d5c0d85feb1576ac450eb5419287e0729e6f83ee73731de9c5e33",
+        "files": 59
+      },
+      "AI乱斗_第一期_Solo_正式陪练开发包.zip": {
+        "sha256": "6e0a0ae0df06344a15f31af8db8813141478ded1235390e8e1e30c1b21d0f888",
+        "files": 63
+      }
+    }
+  },
+  "archive": {
+    "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+    "games": 160,
+    "replay_steps": 813,
+    "published_files": 17,
+    "player_kit_sha256": "0c883550f1e337856ecfeb63fc873a8ce4fa7f318c634fae7042363b7bbad889"
+  },
+  "clean_kit": [
+    {
+      "package": "AI乱斗_第一期_Solo_正式陪练开发包.zip",
+      "examples": 4,
+      "replays": 120
+    },
+    {
+      "package": "AI乱斗_第一期_Solo_选手开发工具包.zip",
+      "examples": 4,
+      "replays": 2
+    }
+  ],
+  "git_clean": true
+}

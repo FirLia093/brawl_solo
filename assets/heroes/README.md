@@ -10,7 +10,7 @@
 | [sol/](sol/) | [reference.png](sol/reference.png) | 已归档上游 MIT 原图 | 待确认 | 待补 | 预留 |
 | [astra/](astra/) | [reference.png](astra/reference.png) | 已归档上游 MIT 原图 | 待确认 | 待补 | 预留 |
 
-各目录预留 `portrait.png`、`avatar.png`、`models/character.glb`。审批后按交付文件名填入 `portrait_path`、`avatar_path`、`character_asset`，空位当前为 `null`。PNG 原始参考和 JPG 原始参考各自保留来源格式。护具与武器规格见[角色设定](../../HEROES.md)，动作和技能槽见[视觉对照](../../HERO_VISUALS.md)。
+各目录预留 `portrait.png`、`avatar.png`、`models/character.glb`。审批后按交付文件名填入 `portrait_path`、`avatar_path`、`character_asset`，空位当前为 `null`。PNG 原始参考和 JPG 原始参考各自保留来源格式。护具与武器规格见[角色设定](../../docs/history/1.1/HERO_PRESENTATION.md)，动作和技能槽见[视觉对照](../../docs/history/1.1/HERO_VISUALS.md)。
 
 ## 来源核对
 

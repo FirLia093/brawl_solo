@@ -1,0 +1,55 @@
+{
+  "tested_per_map": {
+    "solo_m01": {
+      "tested_seeds": 1024,
+      "unique_starts": 1024,
+      "repeated": 0,
+      "fallbacks": 0
+    },
+    "solo_m02": {
+      "tested_seeds": 1024,
+      "unique_starts": 1024,
+      "repeated": 0,
+      "fallbacks": 0
+    },
+    "solo_m03": {
+      "tested_seeds": 1024,
+      "unique_starts": 1024,
+      "repeated": 0,
+      "fallbacks": 0
+    },
+    "solo_m04": {
+      "tested_seeds": 1024,
+      "unique_starts": 1024,
+      "repeated": 0,
+      "fallbacks": 0
+    },
+    "solo_m05": {
+      "tested_seeds": 1024,
+      "unique_starts": 1024,
+      "repeated": 0,
+      "fallbacks": 0
+    },
+    "solo_m06": {
+      "tested_seeds": 1024,
+      "unique_starts": 1024,
+      "repeated": 0,
+      "fallbacks": 0
+    }
+  },
+  "combat": {
+    "games": 1440,
+    "draws": 404,
+    "duration_seconds": 9.259027777777778,
+    "no_hits": 8,
+    "first_hit_median_s": 2.2,
+    "first_hit_samples": 1432,
+    "storm_damage_fraction": 0.014682878573865358,
+    "navigator_score_by_spawn": [
+      40.90277777777778,
+      49.09722222222222
+    ],
+    "orbit_candidates": 0
+  },
+  "zero_seed_both_hit": 240
+}

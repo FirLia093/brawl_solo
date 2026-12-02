@@ -1,0 +1,6 @@
+﻿match_id,hero_id,map_id,kind,seconds,availability
+solo-000000-0,0,solo_m01,decisive,5.25,public_map
+solo-000004-0,1,solo_m02,decisive,4.65,public_map
+solo-000001-0,2,solo_m02,decisive,9.05,public_map
+solo-000003-0,3,solo_m02,decisive,8.95,public_map
+solo-000009-0,4,solo_m02,decisive,11.0,public_map

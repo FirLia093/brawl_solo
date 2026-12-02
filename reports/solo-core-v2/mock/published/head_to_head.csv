@@ -1,0 +1,3 @@
+﻿entrant_id,controller,opponent_id,opponent,wins,draws,losses,double_forfeits,games,win_rate,points_rate
+demo-a,Astra（样例操控者）,demo-b,Solo SDK 样例,160,0,0,0,160,1.0,1.0
+demo-b,Solo SDK 样例,demo-a,Astra（样例操控者）,0,0,160,0,160,0.0,0.0

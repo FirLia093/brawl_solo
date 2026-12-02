@@ -18,8 +18,9 @@ INIT_CPU_MS = 2000
 STEP_CPU_MS = 10
 MEMORY_MIB = 256
 # A rejected action cannot roll a contestant's own memory back.
-FORMAL_TIMEOUT_LIMIT = 1
-CANDIDATE_TIMEOUT_LIMIT = 20
+FORMAL_TIMEOUT_LIMIT = 20
+HARD_STEP_MS = 20
+GAME_EXCESS_MS = 20
 
 
 class InfrastructureFailure(RuntimeError):
@@ -29,7 +30,7 @@ class InfrastructureFailure(RuntimeError):
 @dataclass
 class CpuBudget:
     rate: float
-    timeout_limit: int
+    timeout_limit: int = FORMAL_TIMEOUT_LIMIT
     previous: int = 0
     init_cpu_ms: float | None = None
     init_wall_ms: float | None = None
@@ -37,11 +38,15 @@ class CpuBudget:
 
     def __post_init__(self):
         self.step_samples = []
+        self.numerator, self.denominator = self.rate.as_integer_ratio()
+        self.excess_units = 0
+        self.termination_reason = None
 
     def account(self, current, wall_ms):
         if current < self.previous:
             raise InfrastructureFailure("Windows process cycle counter went backwards")
-        cpu = (current - self.previous) / self.rate
+        units = (current - self.previous) * self.denominator
+        cpu = units / self.numerator
         self.previous = current
         if self.init_cpu_ms is None:
             self.init_cpu_ms, self.init_wall_ms = cpu, wall_ms
@@ -50,14 +55,22 @@ class CpuBudget:
                 raise BotFault("init_cpu_timeout")
         else:
             self.step_samples.append(cpu)
-            if cpu > STEP_CPU_MS:
+            if units > STEP_CPU_MS * self.numerator:
                 self.timeouts += 1
-                raise BotFault("cpu_timeout", terminal=self.timeouts >= self.timeout_limit)
+                self.excess_units += units - STEP_CPU_MS * self.numerator
+                if units > HARD_STEP_MS * self.numerator:
+                    self.termination_reason = "single_step"
+                elif self.timeouts >= self.timeout_limit:
+                    self.termination_reason = "timeout_count"
+                elif self.excess_units > GAME_EXCESS_MS * self.numerator:
+                    self.termination_reason = "game_excess"
+                raise BotFault("cpu_timeout", terminal=self.termination_reason is not None)
 
     def summary(self):
         samples = sorted(self.step_samples)
         return dict(
             init_cpu_ms=self.init_cpu_ms, init_wall_ms=self.init_wall_ms,
+            cpu_excess_ms=self.excess_units / self.numerator, cpu_termination=self.termination_reason,
             cpu_samples=len(samples), cpu_timeouts=self.timeouts,
             cpu_mean_ms=mean(samples) if samples else None,
             cpu_p95_ms=samples[ceil(.95 * len(samples)) - 1] if samples else None,
@@ -170,6 +183,7 @@ class WindowsBot(PipeBot):
     def diagnostics(self):
         return self.budget.summary() | dict(
             logical_cpu=self.core, setup_ms=self.setup_ms, peak_commit_bytes=self.peak,
+            tail_cpu_ms=self.total_cpu_ms - self.budget.previous / self.budget.rate,
             process_cpu_ms=self.total_cpu_ms, process_legacy_cpu_ms=self.legacy_cpu_ms,
             accounting_read_us=self.sample_cost * 1e6 / self.sample_count if self.sample_count else None,
             wall_timeout_cpu_ms=self.wall_timeout_cycles_ms, exit_code=self.last_exit_code,
@@ -211,7 +225,7 @@ def play_official(match, slot, *, record=False, timings=None):
         result, replay = play(match, record, session_factory=session, execution=EXECUTION, timings=timings)
     result["resource_policy"] = dict(
         cpu_step_ms=STEP_CPU_MS, cpu_init_ms=INIT_CPU_MS, memory_mib=MEMORY_MIB,
-        timeout_limit=FORMAL_TIMEOUT_LIMIT, accounting="calibrated-process-cycles-v1",
+        hard_step_ms=HARD_STEP_MS, game_excess_ms=GAME_EXCESS_MS, timeout_limit=FORMAL_TIMEOUT_LIMIT, accounting="calibrated-process-cycles-v1",
     )
     apply_forfeits(result)
     return result, replay
@@ -231,6 +245,8 @@ def main():
     parser.add_argument("--calibration", type=Path, required=True)
     parser.add_argument("--map", required=True)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--hero", type=int, choices=range(5), default=0)
+    parser.add_argument("--kit", type=int, choices=range(4), default=0)
     parser.add_argument("--bot", action="append", required=True, metavar="ID=PATH")
     parser.add_argument("--replay", type=Path)
     args = parser.parse_args()
@@ -238,7 +254,8 @@ def main():
         parser.error(f"replay already exists: {args.replay}")
     players = tuple(map(_player, args.bot))
     slot, = Calibration(args.calibration).slots(len(players), 1)
-    match = Match(load_game("brawl_solo", ["adapter"]), args.map, args.seed, players)
+    match = Match(load_game("brawl_solo", ["adapter"]), args.map, args.seed, players,
+                  setup=dict(hero=args.hero, kit=args.kit, spawn_indices=[0, 1]))
     result, replay = play_official(match, slot, record=args.replay is not None)
     if replay is not None:
         publish_replay(args.replay, replay)

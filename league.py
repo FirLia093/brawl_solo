@@ -19,9 +19,9 @@ from ai_arena.data import encode, sha256, publish_replay
 from ai_arena.registry import load_game
 from ai_arena.referee import Match, Player, play, Limits
 from ai_arena.runner import Artifact
-from analysis_scores import summarize
-from rules import decode_setup
-from schedule import ROSTER, VARIANTS, draw, map_pools
+from legacy.analysis_scores import summarize
+from engine.rules import decode_setup
+from legacy.schedule import ROSTER, VARIANTS, draw, map_pools
 from telemetry import Telemetry
 from cpu_policy import Calibration
 from isolated import EXECUTION, InfrastructureFailure, WALL_LIMITS, apply_forfeits, play_official
@@ -38,10 +38,10 @@ def host_fingerprints():
         "retake.py",
         "MAP_MANIFEST.json",
         "telemetry.py",
-        "analysis_scores.py",
-        "diagnostics.py",
+        "legacy/analysis_scores.py",
+        "legacy/diagnostics.py",
         "league.py",
-        "schedule.py",
+        "legacy/schedule.py",
     )
     hashes = {name: sha256((base / name).read_bytes()) for name in files}
     import ai_arena
@@ -139,7 +139,7 @@ def seal(args):
 def unpack(path):
     data = gzip.decompress(path.read_bytes())
     doc = json.loads(data)
-    if doc.get("version") == 3:
+    if doc.get("version") in (3, 4):
         from event_admin.solo import audit_solo
         audit_solo(doc)
     else:
@@ -176,9 +176,9 @@ def evaluate(row, artifacts, limits, slot):
     tape = []
     timings = {}
 
-    def recorded(name, seed, count):
+    def recorded(name, seed, count, **kwargs):
         nonlocal telemetry
-        game = registered.create(name, seed, count)
+        game = registered.create(name, seed, count, **kwargs)
         telemetry = Telemetry(game)
         step = game.step
 
@@ -199,7 +199,7 @@ def evaluate(row, artifacts, limits, slot):
 
     telemetry = None
     match = Match(replace(registered, create=recorded), row["map"], row["seed"],
-                  tuple(Player(name, artifacts[name]) for name in row["seats"]), limits, row["id"])
+                  tuple(Player(name, artifacts[name]) for name in row["seats"]), limits, row["id"], row.get("setup"))
     if slot is None:
         result, _ = play(match, timings=timings)
     else:
@@ -223,7 +223,7 @@ def _evaluate(row, slot):
     if any(_artifacts[name] is None for name in row["seats"]):
         result = dict(match_id=row["id"], map=row["map"], seed=row["seed"],
                       engine_sha256=registered_game().fingerprint, steps=None,
-                      result_version=1, ruling="entrant_forfeit", players=[])
+                      setup=row.get("setup"), result_version=1, ruling="entrant_forfeit", players=[])
         for name in row["seats"]:
             artifact = _artifacts[name]
             result["players"].append(dict(id=name, sha256=artifact.digest if artifact else None,
@@ -236,7 +236,7 @@ def _evaluate(row, slot):
 def run(args):
     doc, digest = unpack(args.schedule)
     paths = json.loads(args.players.read_text(encoding="utf-8-sig"))
-    modern = doc.get("version") == 3
+    modern = doc.get("version") in (3, 4)
     if set(paths) != set(doc["roster"] if modern else ROSTER):
         raise ValueError("artifact roster differs from the sealed roster")
     if modern and not getattr(args, "event_identity", None):
@@ -246,11 +246,11 @@ def run(args):
     isolated = args.isolated_windows
     execution = EXECUTION if isolated else "trusted-local"
     registered = registered_game()
-    if doc.get("version") in (2, 3) and (
+    if doc.get("version") in (2, 3, 4) and (
         doc["rules"] != registered.fingerprint or doc["host"] != host_fingerprints()
     ):
         raise ValueError("the sealed rules or organizer implementation changed")
-    if isolated and doc.get("version") not in (2, 3):
+    if isolated and doc.get("version") not in (2, 3, 4):
         raise ValueError("isolated matches require a rule-bound schedule")
     limits = Limits(args.init_ms, args.step_ms)
     if isolated and (args.calibration is None or limits != WALL_LIMITS):
@@ -341,7 +341,7 @@ def _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor):
 
 def score(args):
     doc, digest = unpack(args.schedule)
-    if doc.get("version") == 3:
+    if doc.get("version") in (3, 4):
         raise ValueError("use the organizer CLI to export and verify v3 results")
     conn = connect(args.db)
     info = identity(conn)
@@ -394,7 +394,7 @@ def replay(args):
     registered = load_game("brawl_solo", ["adapter"])
     if result["engine_sha256"] != registered.fingerprint:
         raise ValueError("rules fingerprint mismatch")
-    game = registered.create(result["map"], result["seed"], len(result["players"]))
+    game = registered.create(result["map"], result["seed"], len(result["players"]), **({"setup": result["setup"]} if "setup" in result else {}))
     initial = game.snapshot()
     frames = []
     for tick, actions in enumerate(json.loads(zlib.decompress(record[1]))):
@@ -408,7 +408,7 @@ def replay(args):
         or game.scores() != [p["score"] for p in result["players"]]
     ):
         raise ValueError("action tape disagrees with result")
-    publish_replay(args.output, dict(replay_version=1, initial=initial, frames=frames, result=result))
+    publish_replay(args.output, dict(replay_version=2 if "setup" in result else 1, initial=initial, frames=frames, result=result))
     return dict(file=str(args.output), steps=len(frames))
 
 
@@ -448,7 +448,7 @@ def main():
         cli.error("invalid batch size")
     if args.cmd == "check":
         doc, digest = unpack(args.schedule)
-        result = (dict(matches=len(doc["rows"])) if doc.get("version") == 3 else audit(doc["rows"], doc["profile"])) | dict(commitment=digest)
+        result = (dict(matches=len(doc["rows"])) if doc.get("version") in (3, 4) else audit(doc["rows"], doc["profile"])) | dict(commitment=digest)
     else:
         result = {"seal": seal, "run": run, "score": score, "replay": replay}[args.cmd](args)
     print(json.dumps(result, ensure_ascii=True))
