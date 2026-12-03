@@ -80,7 +80,7 @@ def freeze_event(root, config_path, calibration=None):
             ids = {item["id"] for item in read(ROOT / "MAP_MANIFEST.json")["maps"]}
             if set(map_ids) != {"solo_m04", "solo_m05", "solo_m06"} or calibration is None:
                 raise ValueError("formal evaluation needs the three private map IDs and judge calibration")
-            Calibration(calibration).slots(2, workers)
+            Calibration(calibration).slots(2, workers, exact=True, require_repeat=True)
             if set(cfg["map_history"]) != ids:
                 raise ValueError("provide all six map history rulings")
             retired = set(read(ROOT / "MAP_MANIFEST.json")["retired_terrain_sha256"])

@@ -203,7 +203,7 @@ def evaluate(row, artifacts, limits, slot):
     if slot is None:
         result, _ = play(match, timings=timings)
     else:
-        result, _ = play_official(match, slot, timings=timings)
+        result, _ = play_official(match, slot, timings=timings, pair_leg=row["id"] if "pair_id" in row else None)
     for player, metrics in zip(result["players"], telemetry.finish(), strict=True):
         player["metrics"] = metrics
     start = perf_counter()
@@ -260,7 +260,7 @@ def run(args):
     executor = args.executor or ("process" if isolated else "thread")
     calibration = Calibration(args.calibration) if isolated else None
     width = max(len(row["seats"]) for row in doc["rows"])
-    slots = calibration.slots(width, args.workers) if isolated else [None] * args.workers
+    slots = calibration.slots(width, args.workers, exact=modern, require_repeat=modern) if isolated else [None] * args.workers
     ident = dict(
         schedule=digest,
         engine=registered.fingerprint,
@@ -270,6 +270,7 @@ def run(args):
     )
     if isolated:
         ident.update(calibration_sha256=sha256(encode(calibration.document).encode()),
+                     core_assignment="paired-physical-v1" if doc.get("version") == 4 else "match-hash-v1",
                      cpu_slots=slots, executor=executor, host=doc["host"])
         # JSON represents the slot tuples as lists.
         ident = json.loads(encode(ident))
@@ -283,7 +284,23 @@ def run(args):
         return _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor)
 
 
-def _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor):
+def slot_assignments(rows, workers):
+    """Assign each opponents' successive mirror blocks round-robin before resume filtering."""
+    seen, next_slot = {}, {}
+    for index, row in enumerate(rows):
+        pair = row.get("pair_id")
+        if pair is None:
+            yield index % workers, row
+            continue
+        if pair not in seen:
+            entrants = tuple(sorted(row["seats"]))
+            slot = next_slot.get(entrants, len(seen) % workers)
+            seen[pair] = slot
+            next_slot[entrants] = (slot + 1) % workers
+        yield seen[pair], row
+
+
+def _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor, *, on_commit=None):
     with conn:
         conn.execute("BEGIN IMMEDIATE")
         if not conn.execute("SELECT 1 FROM run").fetchone():
@@ -293,7 +310,7 @@ def _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor):
     if (incident := conn.execute("SELECT id,reason FROM incidents ORDER BY detected_utc LIMIT 1").fetchone()):
         raise InfrastructureFailure(f"unresolved incident for {incident[0]}: {incident[1]}")
     existing = {x[0] for x in conn.execute("SELECT id FROM games")}
-    jobs = [(i % len(slots), row) for i, row in enumerate(doc["rows"]) if row["id"] not in existing]
+    jobs = [(slot, row) for slot, row in slot_assignments(doc["rows"], len(slots)) if row["id"] not in existing]
     if args.limit is not None:
         jobs = jobs[: args.limit]
 
@@ -333,6 +350,8 @@ def _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor):
                 conn.executemany("INSERT INTO games VALUES (?,?,?)", (answer for _, answer in answers))
             db_seconds += perf_counter() - before
             added += len(answers)
+            if on_commit is not None:
+                on_commit(added, perf_counter() - started)
             for index, _ in answers:
                 submit(index)
     return dict(added=added, complete=len(existing) + added, expected=len(doc["rows"]),

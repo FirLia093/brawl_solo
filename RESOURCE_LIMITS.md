@@ -15,9 +15,13 @@
 
 ## 计量口径与主机
 
-第十一、十二期参考裁判优先用 CPUID 0x15 的比值计算 TSC 频率，回退到用 QPC 测短窗口的 RDTSC。两期都在读取回复时计累计进程周期。本裁判把校准移至开赛前，直接测 Windows 对指定核心上的运行线程记了多少周期，按核心保存换算率，并用单独的进程周期样本比较 2、8、10、12、30 ms 窗口。GetProcessTimes 只用于对账。Windows 对周期计时源的频率行为留给处理器实现，因此校准结果绑定本机、系统构建、Python 和可用 CPU 集，须以压力测试验证。 [第十一期裁判](https://github.com/chen-006/meow-ai-arena/blob/main/boomerang/workspace/arena.cpp#L245) · [第十二期裁判](https://github.com/chen-006/meow-ai-arena/blob/main/boomerang-team/engine/arena.cpp#L237) · [Windows 周期计量](https://learn.microsoft.com/windows/win32/api/realtimeapiset/nf-realtimeapiset-querythreadcycletime)
+第十一、十二期参考裁判优先用 CPUID 0x15 的比值计算 TSC 频率，回退到用 QPC 测短窗口的 RDTSC。两期都在读取回复时计累计进程周期。本裁判把校准移至开赛前，直接测 Windows 对指定核心上的运行线程记了多少周期，按核心保存换算率，并用单独的进程周期样本比较 2、8、10、12、18、20、22、30 ms 窗口。GetProcessTimes 只用于对账。Windows 对周期计时源的频率行为留给处理器实现，因此校准结果绑定本机、系统构建、Python 和可用 CPU 集，须以压力测试验证。 [第十一期裁判](https://github.com/chen-006/meow-ai-arena/blob/main/boomerang/workspace/arena.cpp#L245) · [第十二期裁判](https://github.com/chen-006/meow-ai-arena/blob/main/boomerang-team/engine/arena.cpp#L237) · [Windows 周期计量](https://learn.microsoft.com/windows/win32/api/realtimeapiset/nf-realtimeapiset-querythreadcycletime)
 
-Bot 只用 Windows 报告的最高 Performance Efficiency Class，每个物理核心最多分配一个逻辑 CPU。混合核心机器的裁判工作线程在较低性能级运行，同型核心机器为裁判预留一个物理核心。正式区组的并发数、分配槽位和校准档进入运行身份。每局在所属槽位内按固定比赛 ID 轮换席位。Windows 进程组超过一个的主机须单独扩展支持。主办机使用独立账号和固定电源模式，关闭占用选手物理核心及其 SMT 兄弟的后台负载，保持供电和散热条件一致。初次验收用长于演练的热机时间，并保留空载、满载和固定工作量对照。换机器、更新 OS 或改运行条件后重新校准。
+Bot 只用 Windows 报告的最高 Performance Efficiency Class，每个物理核心最多分配一个逻辑 CPU。混合核心机器的裁判工作线程在较低性能级运行，同型核心机器为裁判预留一个物理核心。正式区组的并发数、分配槽位和校准档进入运行身份。同一对选手的换边区组轮流分到各槽。组内两局共用一对物理核，每位选手各用两核一次；续跑从冻结赛程恢复原分配。正式 v4 赛事须校准与冻结并发完全一致的核心集合。Windows 进程组超过一个的主机须单独扩展支持。主办机使用独立账号和固定电源模式，关闭占用选手物理核心及其 SMT 兄弟的后台负载，保持供电和散热条件一致。初次验收用长于演练的热机时间，并保留空载、满载和固定工作量对照。换机器、更新 OS 或改运行条件后重新校准。
+
+v2 校准档记录拟合样本、各窗口进程读数、固定工作量与长窗口操作系统 CPU 对账。加载时从原始样本复算原有 8/10/12 ms 及换算率、离散度门槛。18/20/22 ms 窗口供检查严重超限附近的误差。标称时长来自墙钟，线程受抢占时实际用到的 CPU 会更少。旧版档案随原版本验证，新批次重新校准。正式赛事使用同机同核两份独立合格测量。第二轮用同样核心与样本数执行 cpu_calibrate.py，并传入 --repeat-of 第一轮文件；冻结第二轮输出，其中包含两轮数据。单局本地调试仍可使用一份合格校准。
+
+SDK 的 CpuTimer(true) 汇总全进程，但 Windows 毫秒读数可能连续为零。cpu_cycles(true) 提供更细的周期读数；换算率取决于主机与核心。示例以有限工作量和单调墙钟提前退出。裁判还计入两次回复间的后台计算，选手程序的局部计时仅作估算。
 
 ## 处罚与赛果
 

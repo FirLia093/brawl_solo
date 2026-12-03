@@ -206,7 +206,16 @@ def apply_forfeits(result):
         )
 
 
-def play_official(match, slot, *, record=False, timings=None):
+def paired_slot(match_id, entrants, slot):
+    pair, leg = match_id.rsplit("-", 1)
+    if len(entrants) != 2 or len(slot) != 2 or leg not in ("0", "1"):
+        raise ValueError("invalid mirrored CPU assignment")
+    first = int(sha256(pair.encode())[:8], 16) % 2
+    order = sorted(entrants)
+    return tuple(slot[first ^ int(leg) ^ order.index(name)] for name in entrants)
+
+
+def play_official(match, slot, *, record=False, timings=None, pair_leg=None):
     if match.limits != WALL_LIMITS:
         raise ValueError("formal mode uses fixed wall-clock limits")
     if len(slot) < len(match.players):
@@ -215,10 +224,14 @@ def play_official(match, slot, *, record=False, timings=None):
     if any(mask & (1 << core) for core, _ in slot):
         raise InfrastructureFailure("referee and contestant CPU sets overlap")
     # Rotate assignments across the frozen match IDs to spread residual same-class differences.
-    offset = int(sha256(match.id.encode())[:8], 16) % len(slot)
+    if pair_leg is not None:
+        slot = paired_slot(pair_leg, [p.id for p in match.players], slot)
+    else:
+        offset = int(sha256(match.id.encode())[:8], 16) % len(slot)
+        slot = slot[offset:] + slot[:offset]
 
     def session(artifact, directory, seat):
-        core, rate = slot[(offset + seat) % len(slot)]
+        core, rate = slot[seat]
         return WindowsBot(artifact, directory, core, rate, host_mask=mask)
 
     with thread_affinity(mask):

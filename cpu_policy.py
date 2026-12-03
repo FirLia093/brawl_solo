@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 import json
 from math import isfinite
+from statistics import median
 import os
 from pathlib import Path
 import platform
@@ -84,11 +85,71 @@ def thread_affinity(mask):
         check(set_affinity(P(-2), previous))
 
 
+def calibration_failures(doc):
+    """Recompute admission from measurements; never trust the stored verdict alone."""
+    failures = []
+
+    def positive(value):
+        return type(value) in (int, float) and isfinite(value) and value > 0
+
+    samples = doc["samples"]
+    if type(samples) is not int or samples < 8:
+        return ["insufficient samples"]
+    rates = doc["cycles_per_ms"]
+    if not rates or any(set(doc[k]) != set(rates) for k in ("isolated_windows", "concurrent_measurements")):
+        return ["incomplete core measurements"]
+    for cpu, rate in rates.items():
+        if not positive(rate):
+            return ["invalid cycle rate"]
+        for mode in ("isolated_windows", "concurrent_measurements"):
+            measurement = doc[mode][cpu]
+            tag = f"{mode}/CPU{cpu}"
+            fitted = measurement["rate"]
+            if not positive(fitted):
+                failures.append(tag + " invalid rate")
+                continue
+            if (mode == "isolated_windows" and fitted != rate) or abs(fitted/rate - 1) >= .03:
+                failures.append(tag + " rate")
+            ratios = measurement["ratio_samples"]
+            if len(ratios) != samples or not all(map(positive, ratios)):
+                failures.append(tag + " missing fit samples")
+                continue
+            if fitted != median(sorted(ratios)[samples//2:]) or (max(ratios)-min(ratios))/fitted >= .12:
+                failures.append(tag + " spread")
+            for target in (2, 8, 10, 12, 18, 20, 22, 30):
+                values = measurement["windows"][str(target)]["process_ms_samples"]
+                if len(values) != samples or any(type(v) not in (int, float) or not isfinite(v) or v < 0 for v in values):
+                    failures.append(f"{tag} {target} ms missing samples")
+                    continue
+                if ((target == 8 and max(values) > 10) or (target == 12 and min(values) <= 10)
+                        or (target == 10 and sorted(abs(x-10) for x in values)[(95*samples+99)//100-1] >= 1)):
+                    failures.append(f"{tag} {target} ms")
+    return failures
+
+
+def repeat_passed(doc):
+    """Formal jobs need two distinct complete passing measurements on the frozen core set."""
+    prior = doc.get("previous_run")
+    if not prior or prior.get("passed") is not True or doc.get("passed") is not True:
+        return False
+    if any(prior.get(key) != doc.get(key) for key in ("version", "host", "samples")):
+        return False
+    if set(prior["cycles_per_ms"]) != set(doc["cycles_per_ms"]):
+        return False
+    for mode in ("isolated_windows", "concurrent_measurements"):
+        if any(prior[mode][cpu]["ratio_samples"] == doc[mode][cpu]["ratio_samples"]
+               for cpu in doc["cycles_per_ms"]):
+            return False
+    return not calibration_failures(prior) and not calibration_failures(doc)
+
+
 class Calibration:
     def __init__(self, path: Path):
         self.document = json.loads(path.read_text(encoding="utf-8-sig"))
         self.machine = host()
-        if self.document["version"] != 1 or self.document["host"] != self.machine:
+        if self.document.get("version") != 2:
+            raise ValueError("current judge requires a version 2 calibration with raw samples")
+        if self.document["host"] != self.machine:
             raise ValueError("CPU calibration is for a different host, OS, Python or available CPU topology")
         self.rates = {int(k): v for k, v in self.document["cycles_per_ms"].items()}
         eligible = set(primary_cores(self.machine))
@@ -96,11 +157,15 @@ class Calibration:
             type(x) in (int, float) and isfinite(x) and x > 0 for x in self.rates.values()
         ):
             raise ValueError("invalid rates or CPU assignment in calibration")
-        if not self.document.get("passed"):
+        if self.document.get("passed") is not True or calibration_failures(self.document):
             raise ValueError("CPU calibration did not pass the timing checks")
 
-    def slots(self, seats, workers):
+    def slots(self, seats, workers, *, exact=False, require_repeat=False):
+        if require_repeat and not repeat_passed(self.document):
+            raise ValueError("formal competition requires a distinct passing repeat on the same machine and cores")
         cpus = list(self.rates)
+        if exact and len(cpus) != seats * workers:
+            raise ValueError("calibrate the exact core set for the frozen concurrency")
         if len(cpus) < seats * workers:
             raise ValueError(f"need {seats * workers} calibrated physical cores, found {len(cpus)}")
         return [tuple((cpu, self.rates[cpu]) for cpu in cpus[i:i + seats])

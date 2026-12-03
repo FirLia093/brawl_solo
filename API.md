@@ -66,7 +66,7 @@ b.advance({}, 4);
 
 ## CPU 预算
 
-`cpu_time_ns()` 读当前线程累计 CPU 时间。`cpu_time_ns(true)` 读整个进程。`CpuTimer timer(true)` 可用 `timer.elapsed_ms()` 读取自构造以来的进程 CPU 毫秒数。计时不可用时返回 `-1`。Windows 的计量单位为 100 ns，记账可能成批更新，短间隔可能读到零。Windows 上也可用 `cpu_cycles()` 或 `cpu_cycles(true)` 获取更细粒度的工作量计数，返回 `optional<uint64_t>`，单位是周期。按实测限制每批分支数量，同时检查累计 CPU，并为协议处理预留时间。[Microsoft CPU 时间](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes) · [Microsoft 线程周期计数](https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-querythreadcycletime)
+`cpu_time_ns()` 读当前线程累计 CPU 时间。`cpu_time_ns(true)` 读整个进程。`CpuTimer timer(true)` 可用 `timer.elapsed_ms()` 读取自构造以来的进程 CPU 毫秒数。计时不可用时返回 `-1`。Windows 的计量单位为 100 ns，记账可能成批更新，短间隔可能读到零。Windows 上也可用 `cpu_cycles()` 或 `cpu_cycles(true)` 获取更细粒度的工作量计数，返回 `optional<uint64_t>`，单位是周期。按实测限制每批分支数量，配合单调墙钟保守退出，并为协议处理预留时间。裁判按相邻回复间全进程累计周期计费，包括回复后的后台计算；单次函数内读数只覆盖该函数。[Microsoft CPU 时间](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes) · [Microsoft 线程周期计数](https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-querythreadcycletime)
 
 正式裁判按进程记账，每步 10 ms，另有墙钟上限和 Windows 记账量化宽限。只在 `decide` 内计时会略去本步的解析与写出，线程计时还会略去其他线程的工作。`turn_cpu_budget_ms` 是公开预算常量。CPU 读数只用于限制计算量。
 

@@ -11,7 +11,7 @@ from pathlib import Path
 from statistics import median
 from time import perf_counter_ns
 
-from cpu_policy import host, primary_cores, thread_affinity
+from cpu_policy import calibration_failures, host, primary_cores, thread_affinity
 from windows_seat import K, P, U64, api, check, cpu_ms, cycles
 
 thread_cycles = api(K, "QueryThreadCycleTime", W.BOOL, P, P)
@@ -49,11 +49,11 @@ def characterize(cpu, repetitions, soak_seconds=0, meter_rate=None):
         # Sampling a runnable pinned thread. Preemption lowers ratios, so fit the upper half
         # and keep the full spread in the output for review.
         rate = median(sorted(ratios)[len(ratios) // 2:])
-        report = {"rate": rate, "ratio_min": min(ratios), "ratio_max": max(ratios),
+        report = {"ratio_samples": ratios, "rate": rate, "ratio_min": min(ratios), "ratio_max": max(ratios),
                   "ratio_relative_spread": (max(ratios) - min(ratios)) / rate}
         meter_rate = rate if meter_rate is None else meter_rate
         report["windows"] = {}
-        for ms in (2, 8, 10, 12, 30):
+        for ms in (2, 8, 10, 12, 18, 20, 22, 30):
             legacy, precise = [], []
             for _ in range(repetitions):
                 c0, t0 = cycles(P(-1)), cpu_ms(P(-1))
@@ -62,13 +62,19 @@ def characterize(cpu, repetitions, soak_seconds=0, meter_rate=None):
                 legacy.append(t1 - t0)
                 precise.append((c1 - c0) / meter_rate)
             report["windows"][str(ms)] = dict(
-                cycle_ms_median=median(precise), legacy_ms_median=median(legacy),
+                process_ms_samples=precise, cycle_ms_median=median(precise), legacy_ms_median=median(legacy),
                 cycle_abs_error_p95=p95([abs(x - ms) for x in precise]),
                 legacy_abs_error_p95=p95([abs(x - ms) for x in legacy]),
                 cycles_over_10=sum(x > 10 for x in precise),
                 legacy_over_10=sum(x > 10 for x in legacy),
                 legacy_zero_samples=legacy.count(0.0),
             )
+        long_wall = perf_counter_ns()
+        long_cycles, long_cpu = cycles(P(-1)), cpu_ms(P(-1))
+        burn(500_000_000)
+        report["long_window"] = dict(cycle_ms=(cycles(P(-1))-long_cycles)/meter_rate,
+                                     os_cpu_ms=cpu_ms(P(-1))-long_cpu,
+                                     wall_ms=(perf_counter_ns()-long_wall)/1e6)
         work = []
         for _ in range(repetitions):
             value = b"fixed SHA-256 work"
@@ -93,6 +99,7 @@ def main():
     cli.add_argument("--cpu", type=int, action="append", help="repeat to select physical cores")
     cli.add_argument("--soak-seconds", type=int, default=5)
     cli.add_argument("--compare-efficiency", action="store_true", help="include lower performance classes")
+    cli.add_argument("--repeat-of", type=Path, help="embed a previous v2 run on the same host and cores")
     args = cli.parse_args()
     if args.samples < 8 or args.soak_seconds < 0:
         cli.error("use at least eight samples per window")
@@ -101,6 +108,14 @@ def main():
     chosen = args.cpu or eligible
     if not chosen or len(set(chosen)) != len(chosen) or not set(chosen) <= set(eligible):
         cli.error(f"choose distinct physical cores from {eligible}")
+    prior = None
+    if args.repeat_of:
+        prior = json.loads(args.repeat_of.read_bytes())
+        if (args.repeat_of.resolve() == args.output.resolve() or prior.get("version") != 2
+                or prior.get("host") != machine or prior.get("samples") != args.samples
+                or set(prior.get("cycles_per_ms", {})) != set(map(str, chosen))):
+            cli.error("repeat requires a different output and matching host, physical cores and sample count")
+        prior.pop("previous_run", None)
     measured = {cpu: characterize(cpu, args.samples) for cpu in chosen}
     comparison = {}
     if args.compare_efficiency:
@@ -117,23 +132,15 @@ def main():
         loaded = {cpu: task.result() for cpu, task in futures.items()}
     rates = {cpu: value["rate"] for cpu, value in measured.items()}
     policy = dict(
-        version=1, host=machine, samples=args.samples, cycles_per_ms=rates, isolated_windows=measured,
+        version=2, host=machine, samples=args.samples, cycles_per_ms=rates, isolated_windows=measured,
         concurrent_measurements=loaded,
         comparison_cores=comparison,
         soak_seconds=args.soak_seconds,
-        passed=all(
-            value["windows"]["8"]["cycles_over_10"] == 0
-            and value["windows"]["12"]["cycles_over_10"] == args.samples
-            and value["windows"]["10"]["cycle_abs_error_p95"] < 1.0
-            and loaded[cpu]["windows"]["8"]["cycles_over_10"] == 0
-            and loaded[cpu]["windows"]["12"]["cycles_over_10"] == args.samples
-            and loaded[cpu]["windows"]["10"]["cycle_abs_error_p95"] < 1.0
-            and abs(loaded[cpu]["rate"] / rates[cpu] - 1) < .03
-            and value["ratio_relative_spread"] < .12
-            and loaded[cpu]["ratio_relative_spread"] < .12
-            for cpu, value in measured.items()
-        ),
     )
+    policy["failures"] = calibration_failures(policy)
+    policy["passed"] = not policy["failures"]
+    if prior is not None:
+        policy["previous_run"] = prior
     args.output.write_text(json.dumps(policy, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(dict(passed=policy["passed"], cpu=machine["cpu"], rates=rates)))
     return 0 if policy["passed"] else 1
