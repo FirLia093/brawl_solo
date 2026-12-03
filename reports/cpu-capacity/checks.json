@@ -1,0 +1,109 @@
+{
+  "unit_log": "unittest.txt",
+  "sdk_differential": "PASS: 6 maps, 1475 scenarios, 242594 steps, 81 wire samples, 128 illegal actions, 91 walls, 250 wins, 76 draws, 43.83 s",
+  "native_checks": [
+    "other_seat_executable",
+    "hidden_map",
+    "organizer_key_file",
+    "organizer_key_environment",
+    "write_outside_profile",
+    "network_0",
+    "network_1",
+    "network_2",
+    "network_3",
+    "cross_match_profile",
+    "subprocess",
+    "memory_commit",
+    "single_core_affinity",
+    "bounded_stderr",
+    "threads",
+    "background",
+    "wall",
+    "flood",
+    "utf8",
+    "crash",
+    "crash_process_waited",
+    "candidate_state",
+    "terminal_pending_shot",
+    "formal_forfeit",
+    "double_forfeit_and_tail",
+    "illegal_actions"
+  ],
+  "native_count": 26,
+  "local_mirror": [
+    {
+      "match": "local-00000",
+      "seed": 7001,
+      "spawn_a": 0,
+      "outcomes": {
+        "A": "draw",
+        "B": "draw"
+      },
+      "cores": {
+        "A": 14,
+        "B": 12
+      },
+      "faults": {
+        "A": [],
+        "B": []
+      }
+    },
+    {
+      "match": "local-00001",
+      "seed": 7001,
+      "spawn_a": 1,
+      "outcomes": {
+        "B": "draw",
+        "A": "draw"
+      },
+      "cores": {
+        "B": 14,
+        "A": 12
+      },
+      "faults": {
+        "B": [],
+        "A": []
+      }
+    }
+  ],
+  "packages": [
+    {
+      "package": "AI乱斗_第一期_Solo_正式陪练开发包.zip",
+      "examples": 4,
+      "replays": 120
+    },
+    {
+      "package": "AI乱斗_第一期_Solo_选手开发工具包.zip",
+      "examples": 4,
+      "replays": 2
+    }
+  ],
+  "resumed_from_one_leg": {
+    "first_batch": 1,
+    "resumed_batch": 3,
+    "complete": 4,
+    "core_pairs_checked": 2,
+    "runtime_core_counts": {
+      "0": {
+        "14": 2,
+        "12": 2
+      },
+      "1": {
+        "12": 2,
+        "14": 2
+      }
+    },
+    "replay_verifications": 4,
+    "terminations": {},
+    "faults": {},
+    "replay_verification_seconds": 0.14347900000575464
+  },
+  "scoring_only": {
+    "real_rehearsal_rows": 160,
+    "recompute_seconds": 0.028166699994471855,
+    "identical_public_report": true,
+    "synthetic_rows": 32400,
+    "score_only_seconds": 0.767157700000098,
+    "bootstrap_replicates": 2000
+  }
+}

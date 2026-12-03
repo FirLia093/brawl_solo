@@ -1,0 +1,510 @@
+{
+  "measurement_only": true,
+  "binary_sha256": "29020161f974361482e0aba575e2ddb993970edc00be50f3147374b8b54721db",
+  "cores": {
+    "4": {
+      "samples": [
+        {
+          "sdk_cycle_ms": 2.336571204685925,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5133013383784033
+        },
+        {
+          "sdk_cycle_ms": 2.3058576839543785,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.614420750244686
+        },
+        {
+          "sdk_cycle_ms": 2.3752436155614425,
+          "sdk_coarse_ms": 15.625,
+          "referee_cycle_ms": 2.599829170434412
+        },
+        {
+          "sdk_cycle_ms": 2.369733809378458,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5648312291393554
+        },
+        {
+          "sdk_cycle_ms": 2.3208571632118233,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.581258145552153
+        },
+        {
+          "sdk_cycle_ms": 2.330550996919614,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.587176694821289
+        },
+        {
+          "sdk_cycle_ms": 2.3571825704430194,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.604726916536895
+        },
+        {
+          "sdk_cycle_ms": 2.393305082499356,
+          "sdk_coarse_ms": 15.625,
+          "referee_cycle_ms": 2.6299314747244376
+        },
+        {
+          "sdk_cycle_ms": 2.3627953005816495,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.664419858075149
+        },
+        {
+          "sdk_cycle_ms": 2.2937156099245817,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5449335819599375
+        },
+        {
+          "sdk_cycle_ms": 2.4071821000929727,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.666665203222295
+        },
+        {
+          "sdk_cycle_ms": 2.3382040679330798,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.558606017100733
+        },
+        {
+          "sdk_cycle_ms": 2.371978732706114,
+          "sdk_coarse_ms": 15.625,
+          "referee_cycle_ms": 2.6975824627676817
+        },
+        {
+          "sdk_cycle_ms": 2.300347877771394,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.536769687543655
+        },
+        {
+          "sdk_cycle_ms": 2.3479995601380454,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5338106238188325
+        },
+        {
+          "sdk_cycle_ms": 2.355040149251519,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.526770456524849
+        },
+        {
+          "sdk_cycle_ms": 2.319123063286984,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5356476476993173
+        },
+        {
+          "sdk_cycle_ms": 2.257389359054405,
+          "sdk_coarse_ms": 15.625,
+          "referee_cycle_ms": 2.4274872249000707
+        },
+        {
+          "sdk_cycle_ms": 2.2523895326352568,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.415956789131285
+        },
+        {
+          "sdk_cycle_ms": 2.200043842979963,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.428201365297238
+        },
+        {
+          "sdk_cycle_ms": 2.230247383947673,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.482281576696861
+        },
+        {
+          "sdk_cycle_ms": 2.3188168223369883,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.6104417269921907
+        },
+        {
+          "sdk_cycle_ms": 2.2699401761703535,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5384025507908095
+        },
+        {
+          "sdk_cycle_ms": 2.332693839930605,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5271787777915105
+        }
+      ],
+      "timeouts": 0,
+      "tail_cpu_ms": 0.512639335722838
+    },
+    "6": {
+      "samples": [
+        {
+          "sdk_cycle_ms": 2.3785180142952416,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.6098357475807177
+        },
+        {
+          "sdk_cycle_ms": 2.381493211077428,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.6396869451698315
+        },
+        {
+          "sdk_cycle_ms": 2.3643625063439644,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.527977126422491
+        },
+        {
+          "sdk_cycle_ms": 2.4273462687828187,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.58480609893879
+        },
+        {
+          "sdk_cycle_ms": 2.3597466259314643,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.578857401609755
+        },
+        {
+          "sdk_cycle_ms": 2.2798365551173294,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5621363377103266
+        },
+        {
+          "sdk_cycle_ms": 2.210185315625123,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.511154288402806
+        },
+        {
+          "sdk_cycle_ms": 2.2121338659692147,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.4961778025481203
+        },
+        {
+          "sdk_cycle_ms": 2.3451802049696484,
+          "sdk_coarse_ms": 15.625,
+          "referee_cycle_ms": 2.6553813626311653
+        },
+        {
+          "sdk_cycle_ms": 2.3587208276110383,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.6488165078157393
+        },
+        {
+          "sdk_cycle_ms": 2.3481549776930004,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.609323060449922
+        },
+        {
+          "sdk_cycle_ms": 2.310713126968035,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5609048708552145
+        },
+        {
+          "sdk_cycle_ms": 2.2532679969653455,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.468583022016876
+        },
+        {
+          "sdk_cycle_ms": 2.344770140076779,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5970139046636445
+        },
+        {
+          "sdk_cycle_ms": 2.2628088966806263,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.4454014217752857
+        },
+        {
+          "sdk_cycle_ms": 2.376979952902854,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.556289414501549
+        },
+        {
+          "sdk_cycle_ms": 2.36446512858189,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5855244546042724
+        },
+        {
+          "sdk_cycle_ms": 2.314201010881017,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5618284709965486
+        },
+        {
+          "sdk_cycle_ms": 2.3424106767221486,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.616914137644608
+        },
+        {
+          "sdk_cycle_ms": 2.3174840743769813,
+          "sdk_coarse_ms": 15.625,
+          "referee_cycle_ms": 2.545724836760014
+        },
+        {
+          "sdk_cycle_ms": 2.278912954975995,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.469403999920284
+        },
+        {
+          "sdk_cycle_ms": 2.369491497946094,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.552699332409475
+        },
+        {
+          "sdk_cycle_ms": 2.3377943722508148,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.50130679415025
+        },
+        {
+          "sdk_cycle_ms": 2.3483602221688527,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.49566469135849
+        }
+      ],
+      "timeouts": 0,
+      "tail_cpu_ms": 0.6503561351500764
+    },
+    "10": {
+      "samples": [
+        {
+          "sdk_cycle_ms": 2.25356174796126,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.4694306829120016
+        },
+        {
+          "sdk_cycle_ms": 2.309755872657937,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5533675514199583
+        },
+        {
+          "sdk_cycle_ms": 2.3179573108329254,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5022355984742415
+        },
+        {
+          "sdk_cycle_ms": 2.328386372462404,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.471657469228779
+        },
+        {
+          "sdk_cycle_ms": 2.3533954430716397,
+          "sdk_coarse_ms": 15.625,
+          "referee_cycle_ms": 2.69663906675519
+        },
+        {
+          "sdk_cycle_ms": 2.3386128467653187,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5276498437366053
+        },
+        {
+          "sdk_cycle_ms": 2.254979440678351,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.3799239186301056
+        },
+        {
+          "sdk_cycle_ms": 2.199593991012504,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.434093007198856
+        },
+        {
+          "sdk_cycle_ms": 2.3004406227557035,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.4810740127942945
+        },
+        {
+          "sdk_cycle_ms": 2.3185650728126173,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5116521420397566
+        },
+        {
+          "sdk_cycle_ms": 2.3383093843443294,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5182341373088026
+        },
+        {
+          "sdk_cycle_ms": 2.227236278298215,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.3958207452325286
+        },
+        {
+          "sdk_cycle_ms": 2.2851515581329727,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.4826934557002365
+        },
+        {
+          "sdk_cycle_ms": 2.2500177254529605,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.436219755558921
+        },
+        {
+          "sdk_cycle_ms": 2.316033568368281,
+          "sdk_coarse_ms": 15.625,
+          "referee_cycle_ms": 2.5533679699888148
+        },
+        {
+          "sdk_cycle_ms": 2.3516742879335593,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5154992084001893
+        },
+        {
+          "sdk_cycle_ms": 2.3480298088996907,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.4974781448508403
+        },
+        {
+          "sdk_cycle_ms": 2.371823774118399,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.518335012403228
+        },
+        {
+          "sdk_cycle_ms": 2.2754319707153243,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.467506940447357
+        },
+        {
+          "sdk_cycle_ms": 2.3170465050011004,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.445434130366729
+        },
+        {
+          "sdk_cycle_ms": 2.242423212119951,
+          "sdk_coarse_ms": 15.625,
+          "referee_cycle_ms": 2.4630512749695197
+        },
+        {
+          "sdk_cycle_ms": 2.2925430655705616,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.4202212167243595
+        },
+        {
+          "sdk_cycle_ms": 2.309452410236948,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5684548658538384
+        },
+        {
+          "sdk_cycle_ms": 2.3231211948160237,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5188410621507815
+        }
+      ],
+      "timeouts": 0,
+      "tail_cpu_ms": 0.5573914034962044
+    },
+    "12": {
+      "samples": [
+        {
+          "sdk_cycle_ms": 2.223437270831214,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.4563946017899347
+        },
+        {
+          "sdk_cycle_ms": 2.225244615379036,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.3980548148976193
+        },
+        {
+          "sdk_cycle_ms": 2.291617413683721,
+          "sdk_coarse_ms": 15.625,
+          "referee_cycle_ms": 2.5655434349253707
+        },
+        {
+          "sdk_cycle_ms": 2.3134068326098327,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.486517979486517
+        },
+        {
+          "sdk_cycle_ms": 2.2193203109723942,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5243738363371717
+        },
+        {
+          "sdk_cycle_ms": 2.2606899876662543,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.4327974232161966
+        },
+        {
+          "sdk_cycle_ms": 2.2728403740372483,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.499170636620686
+        },
+        {
+          "sdk_cycle_ms": 2.224541436310591,
+          "sdk_coarse_ms": 15.625,
+          "referee_cycle_ms": 2.4094011529477286
+        },
+        {
+          "sdk_cycle_ms": 2.2797683897706325,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5382306980035487
+        },
+        {
+          "sdk_cycle_ms": 2.327264524475818,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5014806670314877
+        },
+        {
+          "sdk_cycle_ms": 2.288805942709353,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5323068086967107
+        },
+        {
+          "sdk_cycle_ms": 2.301557808696744,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.4874216517604277
+        },
+        {
+          "sdk_cycle_ms": 2.342426459926842,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.535017825518444
+        },
+        {
+          "sdk_cycle_ms": 2.2422138953778825,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.488525817239805
+        },
+        {
+          "sdk_cycle_ms": 2.3593957399256884,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.534114153244533
+        },
+        {
+          "sdk_cycle_ms": 2.3831934117048923,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.593658144669056
+        },
+        {
+          "sdk_cycle_ms": 2.4049828306310035,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.668465770996651
+        },
+        {
+          "sdk_cycle_ms": 2.4520771487256487,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.6835280824946484
+        },
+        {
+          "sdk_cycle_ms": 2.3895195327220744,
+          "sdk_coarse_ms": 15.625,
+          "referee_cycle_ms": 2.643061662974895
+        },
+        {
+          "sdk_cycle_ms": 2.3079843838665615,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.579399466392139
+        },
+        {
+          "sdk_cycle_ms": 2.3246535467069154,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.6162520270158565
+        },
+        {
+          "sdk_cycle_ms": 2.172628224588093,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.4138190601646494
+        },
+        {
+          "sdk_cycle_ms": 2.239904695166689,
+          "sdk_coarse_ms": 0,
+          "referee_cycle_ms": 2.5355196811818153
+        },
+        {
+          "sdk_cycle_ms": 2.28639587324572,
+          "sdk_coarse_ms": 15.625,
+          "referee_cycle_ms": 2.5618274614774825
+        }
+      ],
+      "timeouts": 0,
+      "tail_cpu_ms": 0.748275096082196
+    }
+  }
+}
