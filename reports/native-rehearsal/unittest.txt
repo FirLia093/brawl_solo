@@ -1,0 +1,53 @@
+test_batch_cli_and_replay_cli (tests.test_arena.ArenaTests.test_batch_cli_and_replay_cli) ... ok
+test_cpp_build_cache_and_match (tests.test_arena.ArenaTests.test_cpp_build_cache_and_match) ... ok
+test_exit_before_ready_preserves_match_and_replay (tests.test_arena.ArenaTests.test_exit_before_ready_preserves_match_and_replay) ... ok
+test_illegal_action_uses_fallback_for_only_that_step (tests.test_arena.ArenaTests.test_illegal_action_uses_fallback_for_only_that_step) ... ok
+test_play_cli_requires_trusted_local (tests.test_arena.ArenaTests.test_play_cli_requires_trusted_local) ... ok
+test_step_modes_and_replay (tests.test_arena.ArenaTests.test_step_modes_and_replay) ... ok
+test_terminal_faults_preserve_other_seats (tests.test_arena.ArenaTests.test_terminal_faults_preserve_other_seats) ... ok
+test_all_formal_blocks_have_equal_core_exposure (tests.test_capacity.CapacityTests.test_all_formal_blocks_have_equal_core_exposure) ... ok
+test_bench_has_complete_same_map_pairs (tests.test_capacity.CapacityTests.test_bench_has_complete_same_map_pairs) ... ok
+test_calibration_requires_original_measurements (tests.test_capacity.CapacityTests.test_calibration_requires_original_measurements) ... ok
+test_capture_checksum_and_no_hard_links (tests.test_event_admin.OrganizerTests.test_capture_checksum_and_no_hard_links) ... ok
+test_duplicate_spawn_rejected_despite_correct_game_count (tests.test_event_admin.OrganizerTests.test_duplicate_spawn_rejected_despite_correct_game_count) ... ok
+test_fault_points_and_raw_standings (tests.test_event_admin.OrganizerTests.test_fault_points_and_raw_standings) ... ok
+test_native_rehearsal_admission_is_bound_to_event_role (tests.test_event_admin.OrganizerTests.test_native_rehearsal_admission_is_bound_to_event_role) ... ok
+test_private_meter_is_removed_from_shared_scores (tests.test_event_admin.OrganizerTests.test_private_meter_is_removed_from_shared_scores) ... ok
+test_signed_receipt_is_idempotent_and_manual_seat_is_distinct (tests.test_event_admin.OrganizerTests.test_signed_receipt_is_idempotent_and_manual_seat_is_distinct) ... ok
+test_every_loadout_keeps_its_numeric_hero_and_mirrors (tests.test_hero_catalog.HeroCatalog.test_every_loadout_keeps_its_numeric_hero_and_mirrors) ... ok
+test_two_controllers_can_export_the_same_hero (tests.test_hero_catalog.HeroCatalog.test_two_controllers_can_export_the_same_hero) ... ok
+test_current_and_modified_player_kit (tests.test_integration.Integration.test_current_and_modified_player_kit) ... ok
+test_external_private_map_key_absent_from_packages (tests.test_integration.Integration.test_external_private_map_key_absent_from_packages) ... ok
+test_formal_build_rejects_unverified_worker (tests.test_integration.Integration.test_formal_build_rejects_unverified_worker) ... ok
+test_formal_device_and_evaluation_fail_closed (tests.test_integration.Integration.test_formal_device_and_evaluation_fail_closed) ... ok
+test_public_recompute_rejects_referee_substitution (tests.test_integration.Integration.test_public_recompute_rejects_referee_substitution) ... ok
+test_cpu_accounting_and_forfeit (tests.test_league.Tournament.test_cpu_accounting_and_forfeit) ... ok
+test_duplicate_rotations_rejected (tests.test_league.Tournament.test_duplicate_rotations_rejected) ... ok
+test_entire_block_retake (tests.test_league.Tournament.test_entire_block_retake) ... ok
+test_hero_mode_weights (tests.test_league.Tournament.test_hero_mode_weights) ... ok
+test_legacy_solo_draw_and_score_with_complete_map_pool (tests.test_league.Tournament.test_legacy_solo_draw_and_score_with_complete_map_pool) ... ok
+test_shared_places_and_denominators (tests.test_league.Tournament.test_shared_places_and_denominators) ... ok
+test_action (tests.test_rules.Rules.test_action) ... ok
+test_draw (tests.test_rules.Rules.test_draw) ... ok
+test_equal_pickup_and_double_ko (tests.test_rules.Rules.test_equal_pickup_and_double_ko) ... ok
+test_gadgets (tests.test_rules.Rules.test_gadgets) ... ok
+test_geometry (tests.test_rules.Rules.test_geometry) ... ok
+test_maps (tests.test_rules.Rules.test_maps) ... ok
+test_shots_and_charge (tests.test_rules.Rules.test_shots_and_charge) ... ok
+test_stars (tests.test_rules.Rules.test_stars) ... ok
+test_super (tests.test_rules.Rules.test_super) ... ok
+test_visibility (tests.test_rules.Rules.test_visibility) ... ok
+test_boundaries_and_no_credit (tests.test_solo_v2.CpuPolicy.test_boundaries_and_no_credit) ... ok
+test_protocol_precedence (tests.test_solo_v2.CpuPolicy.test_protocol_precedence) ... ok
+test_severe_and_infrastructure (tests.test_solo_v2.CpuPolicy.test_severe_and_infrastructure) ... ok
+test_twentieth_timeout (tests.test_solo_v2.CpuPolicy.test_twentieth_timeout) ... ok
+test_common_pool_and_complete_swaps (tests.test_solo_v2.SpawnSchedule.test_common_pool_and_complete_swaps) ... ok
+test_development_package_cannot_pass_binary_approval (tests.test_solo_v2.SpawnSchedule.test_development_package_cannot_pass_binary_approval) ... ok
+test_event_map_roles (tests.test_solo_v2.SpawnSchedule.test_event_map_roles) ... ok
+test_rejected_attempts_fall_back (tests.test_solo_v2.SpawnSchedule.test_rejected_attempts_fall_back) ... ok
+test_seed_and_mirror (tests.test_solo_v2.SpawnSchedule.test_seed_and_mirror) ... ok
+
+----------------------------------------------------------------------
+Ran 48 tests in 8.556s
+
+OK

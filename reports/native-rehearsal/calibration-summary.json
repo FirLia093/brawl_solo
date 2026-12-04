@@ -1,0 +1,123 @@
+{
+  "single-a": {
+    "original_calibration_sha256": "50fda173fe1dda0be9f05aec92f1592c3cdd0e396da12362cba451c4e890f948",
+    "passed": false,
+    "double_pass_gate": false,
+    "failures": [
+      "isolated_windows/CPU12 spread",
+      "isolated_windows/CPU14 spread"
+    ],
+    "observations": 8,
+    "errors": 0,
+    "all_on_ac": true,
+    "median_sample_interval_s": 6.133173,
+    "observed_active_mhz": [
+      1718,
+      5388
+    ],
+    "sibling_busy_percent": [
+      0,
+      75
+    ],
+    "max_processor_queue": 1
+  },
+  "single-b": {
+    "original_calibration_sha256": "c0cf6fe3408690c6f4cc624462bce3345aafffabdb97b332f567a81a712dcd3e",
+    "passed": false,
+    "double_pass_gate": false,
+    "failures": [
+      "isolated_windows/CPU14 spread"
+    ],
+    "observations": 8,
+    "errors": 0,
+    "all_on_ac": true,
+    "median_sample_interval_s": 6.145384,
+    "observed_active_mhz": [
+      1182,
+      5199
+    ],
+    "sibling_busy_percent": [
+      0,
+      75
+    ],
+    "max_processor_queue": 2
+  },
+  "double-a": {
+    "original_calibration_sha256": "9e40f889773306e319b58ff618e6bb3677bcab3a34dd81a4d9124f93c3141ea3",
+    "passed": false,
+    "double_pass_gate": false,
+    "failures": [
+      "isolated_windows/CPU8 spread",
+      "isolated_windows/CPU10 spread"
+    ],
+    "observations": 9,
+    "errors": 0,
+    "all_on_ac": true,
+    "median_sample_interval_s": 6.4924064999999995,
+    "observed_active_mhz": [
+      0,
+      5229
+    ],
+    "sibling_busy_percent": [
+      0,
+      39
+    ],
+    "max_processor_queue": 2
+  },
+  "double-b": {
+    "original_calibration_sha256": "41bb7d2e80ee14cc4ee8006e6fff5b604cc8f6b7adf265282a84afc391e20cd0",
+    "passed": false,
+    "double_pass_gate": false,
+    "failures": [
+      "isolated_windows/CPU10 spread",
+      "isolated_windows/CPU10 10 ms",
+      "isolated_windows/CPU10 12 ms"
+    ],
+    "observations": 9,
+    "errors": 0,
+    "all_on_ac": true,
+    "median_sample_interval_s": 6.4933295,
+    "observed_active_mhz": [
+      1311,
+      5178
+    ],
+    "sibling_busy_percent": [
+      0,
+      6
+    ],
+    "max_processor_queue": 5
+  },
+  "control-single-a": {
+    "original_calibration_sha256": "651fe7b2008b99fd23ef2413156749be2d7ecc6c4405561d91ee60220593ddc7",
+    "passed": true,
+    "double_pass_gate": false,
+    "failures": []
+  },
+  "control-single-b": {
+    "original_calibration_sha256": "1caf8d61ac4eddd9e833b0430e1c1bc0df016e6e4f60fced36a691398dcaa66f",
+    "passed": true,
+    "double_pass_gate": true,
+    "failures": []
+  },
+  "control-double-a": {
+    "original_calibration_sha256": "e95f6a750a8c808ad9e3fe39ed6593b52f2840e25787fc4935d7606361f7ae6e",
+    "passed": false,
+    "double_pass_gate": false,
+    "failures": [
+      "isolated_windows/CPU8 spread",
+      "isolated_windows/CPU8 10 ms",
+      "isolated_windows/CPU8 12 ms",
+      "concurrent_measurements/CPU8 rate"
+    ]
+  },
+  "control-double-b": {
+    "original_calibration_sha256": "99db8b5eb46aae214665a0be6d00a88591fad9930b893a08cc692bd65a6edd86",
+    "passed": false,
+    "double_pass_gate": false,
+    "failures": [
+      "isolated_windows/CPU8 spread",
+      "isolated_windows/CPU8 10 ms",
+      "isolated_windows/CPU10 spread"
+    ]
+  }
+}

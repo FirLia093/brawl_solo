@@ -17,6 +17,18 @@
 
 公开工程压测命令为 `python -B -m tools.capacity_suite 校准.json 新输出目录 --workers 1`。增加并发时使用对应的四核或更多核校准档。校准失败时可用 `--measurement-only` 记录吞吐与故障，正式评测保持关闭。用公开模板、固定计算量与慢回复分档估时，再单列重算、回放复验和事故预留。[实测与容量预算](reports/cpu-capacity/REPORT.md)
 
+### 公开图原生演练
+
+公开图原生演练在已加载固定 MSVC x64 工具链的终端运行。选择全新的私有输出目录，使用同机、同核、同并发连续两轮通过的校准档。两个工程席通过模拟传输交卷，随后由真实 Windows AppContainer 裁判运行。发布件标明 `public-rehearsal`，可用私有运行库独立复验所有动作、CPU 读数与积分。
+
+```powershell
+./tools/observe_calibration.ps1 -Output X:/private/observed-single -Cpu 12,14
+python -B rehearse_event.py X:/private/native-run --calibration X:/private/observed-single/b.json --workers 1
+python -B -m integration.verify_native_rehearsal X:/private/native-run
+```
+
+核心编号以本机拓扑为准。旁路采样会增加系统负载，使用记录时同时注明采样条件。新冻结的原生赛程将执行方式与校准指纹绑定到赛事承诺。私有 SQLite 在每席 `resources.meter_trace` 中留存通过管道协议基本检查的逐次回复，首条为初始化，后续每条为累计进程周期与自本轮统一起点至读到回复的微秒数。退出时另记最终累计周期，超长、未按时到达等故障通过故障记录及尾段计量追踪。分发回放和公开积分使用摘要。[主办机复测与演练记录](reports/native-rehearsal/REPORT.md)
+
 ## 登记、发包与冻结
 
 每席配置一个单独的可信执行端。下列 JSON 模板需要填写。正式 `map_history` 每张应填布局 SHA-256 和可复核的证据，`toolchain` 填实际安装信息。
