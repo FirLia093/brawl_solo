@@ -46,7 +46,7 @@ def freeze_event(root, config_path, calibration=None):
     from isolated import INIT_CPU_MS, STEP_CPU_MS, FORMAL_TIMEOUT_LIMIT, HARD_STEP_MS, GAME_EXCESS_MS, MEMORY_MIB
     from cpu_policy import Calibration
     from engine.maps import MAPS
-    from .solo import audit_solo, draw_solo
+    from .solo import audit_solo, draw_solo, referee_profile
 
     cfg = read(config_path)
     with state_at(root, True) as state:
@@ -80,7 +80,6 @@ def freeze_event(root, config_path, calibration=None):
             ids = {item["id"] for item in read(ROOT / "MAP_MANIFEST.json")["maps"]}
             if set(map_ids) != {"solo_m04", "solo_m05", "solo_m06"} or calibration is None:
                 raise ValueError("formal evaluation needs the three private map IDs and judge calibration")
-            Calibration(calibration).slots(2, workers, exact=True, require_repeat=True)
             if set(cfg["map_history"]) != ids:
                 raise ValueError("provide all six map history rulings")
             retired = set(read(ROOT / "MAP_MANIFEST.json")["retired_terrain_sha256"])
@@ -97,8 +96,14 @@ def freeze_event(root, config_path, calibration=None):
                     raise ValueError(f"map exposure has not been resolved for exact layout {map_id}")
         elif not set(map_ids) <= {"solo_m01", "solo_m02", "solo_m03"}:
             raise ValueError("published rehearsals require public development maps")
-        elif calibration or cfg.get("toolchain") != {"kind": "msvc-rehearsal"}:
+        elif cfg.get("toolchain") != {"kind": "msvc-rehearsal"}:
             raise ValueError("rehearsals use the fixed MSVC sample profile")
+        meter_hash = None
+        if calibration is not None:
+            meter = Calibration(calibration)
+            meter.slots(2, workers, exact=True, require_repeat=True)
+            meter_hash = league.sha256(league.encode(meter.document).encode())
+        referee = referee_profile(state["rehearsal"], meter_hash)
         if cfg.get("formal_practice"):
             if not formal:
                 raise ValueError("this event profile uses the regular player kit practice fixtures")
@@ -120,7 +125,7 @@ def freeze_event(root, config_path, calibration=None):
         doc = dict(version=4, rehearsal=state["rehearsal"], profile="solo", event=state["id"], roster=roster, key=key, rows=rows,
                    maps={m: {"category": MAPS[m]["category"], "layout_sha256": layout_hash(MAPS[m])}
                          for m in map_ids}, variants=initial,
-                   rules=league.registered_game().fingerprint, host=league.host_fingerprints())
+                   rules=league.registered_game().fingerprint, host=league.host_fingerprints(), referee=referee)
         audit_solo(doc)
         schedule = encode(doc)
         kit = root / "player-kit.zip"
@@ -135,7 +140,7 @@ def freeze_event(root, config_path, calibration=None):
             save(root / "calibration.json", calibration.read_bytes())
         save(root / "schedule.json.gz", gzip.compress(schedule, mtime=0))
         manifest = dict(version=1, event=state["id"], sealed_utc=utc(time()), rehearsal=state["rehearsal"],
-                        schedule_sha256=digest(schedule), files=hashes, config=cfg,
+                      schedule_sha256=digest(schedule), files=hashes, config=cfg, referee=referee,
                         scoring="solo-paired-2-1-0-v1", resources=dict(init_wall_ms=2000, step_wall_ms=250,
                         init_cpu_ms=INIT_CPU_MS, step_cpu_ms=STEP_CPU_MS, cpu_timeout_count=FORMAL_TIMEOUT_LIMIT, hard_step_ms=HARD_STEP_MS,
                         game_excess_ms=GAME_EXCESS_MS, memory_mib=MEMORY_MIB, seat_processes=1, seat_cpus=1))
@@ -144,7 +149,7 @@ def freeze_event(root, config_path, calibration=None):
         public = dict(event=state["id"], commitment=commitment, schedule_sha256=manifest["schedule_sha256"],
                       sealed_utc=manifest["sealed_utc"], scoring=manifest["scoring"], rehearsal=state["rehearsal"],
                       public_rules_sha256=hashes["RULES.md"], conditions_sha256=hashes["CONDITIONS.md"],
-                      player_kit_sha256=hashes["player-kit.zip"], resources=manifest["resources"],
+                      player_kit_sha256=hashes["player-kit.zip"], resources=manifest["resources"], referee=referee,
                       players=len(roster), heroes=5, loadouts=4, maps=len(map_ids), initial_states=initial,
                       sides=2, games=count, development_seconds=state["duration"])
         write(root / "commitment.public.json", public)

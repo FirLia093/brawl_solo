@@ -9,10 +9,27 @@ from unittest.mock import patch
 from event_admin import control
 from event_admin.common import captured, digest, encode, sign, validate_capture
 from event_admin.scoring import points, summarize
-from event_admin.solo import audit_solo, draw_solo
+from event_admin.solo import audit_solo, draw_solo, referee_profile
 
 
 class OrganizerTests(unittest.TestCase):
+    def test_native_rehearsal_admission_is_bound_to_event_role(self):
+        calibration = "a" * 64
+        with self.assertRaisesRegex(ValueError, "requires a calibrated"):
+            referee_profile(False, None)
+        with self.assertRaisesRegex(ValueError, "status"):
+            referee_profile(1, calibration)
+        with self.assertRaisesRegex(ValueError, "digest"):
+            referee_profile(True, "wrong")
+        self.assertEqual(referee_profile(True, None)["execution"], "trusted-local")
+        self.assertEqual(referee_profile(True, calibration)["admission"], "public-rehearsal")
+        self.assertEqual(referee_profile(False, calibration)["admission"], "formal-repeat")
+
+    def test_private_meter_is_removed_from_shared_scores(self):
+        from event_admin.results import public_result
+        player = dict(id="a", faults=[], resources=dict(meter_trace={"replies": [[1, 2]]}, cpu_samples=1))
+        self.assertEqual(public_result(dict(players=[player]))["players"][0]["resources"], {"cpu_samples": 1})
+
     def test_duplicate_spawn_rejected_despite_correct_game_count(self):
         roster = {"a": "Astra", "b": "Other"}
         rows = draw_solo(roster, ["map"], 1, "test")

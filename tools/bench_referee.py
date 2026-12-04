@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import arena
 from ai_arena.runner import Artifact
 from cpu_policy import Calibration, calibration_failures, host, primary_cores
-from isolated import WALL_LIMITS
+from isolated import EXECUTION, WALL_LIMITS
 from league import _run_batch, connect, registered_game, replay, slot_assignments
 from engine.rules import encode_setup
 from event_admin.solo import draw_solo
@@ -56,6 +56,8 @@ def percentiles(values):
 
 def run(output, artifact, slots, executor, seats, games, maps=None, *, opponent=None, resume_after=0, verify_all=False):
     rows = benchmark_rows(seats, games, maps)
+    # Exercise the same private resource writes as the native Solo organizer.
+    batch_doc = {"rows": rows, "referee": {"execution": EXECUTION} if seats == 2 else {}}
     artifacts = dict.fromkeys(rows[0]["seats"], artifact)
     if opponent is not None:
         artifacts["1"] = opponent
@@ -70,7 +72,7 @@ def run(output, artifact, slots, executor, seats, games, maps=None, *, opponent=
                 def stamp(count, elapsed):
                     completions.append((prior_count + count, prior_time + elapsed))
                 args.limit = limit
-                return _run_batch(args, conn, {"rows": rows}, {"benchmark": True},
+                return _run_batch(args, conn, batch_doc, {"benchmark": True},
                                   artifacts, WALL_LIMITS, slots, executor, on_commit=stamp)
             first = batch(resume_after) if resume_after else None
             stats = batch(None)
@@ -117,6 +119,10 @@ def run(output, artifact, slots, executor, seats, games, maps=None, *, opponent=
                 core_counts[name][cpu] += 1
     sample_count = sum(r["cpu_samples"] for r in resources)
     sample_total_ms = sum(r["cpu_mean_ms"]*r["cpu_samples"] for r in resources if r["cpu_samples"])
+    cpu_terminations_by_core = defaultdict(Counter)
+    for resource in resources:
+        if resource["cpu_termination"]:
+            cpu_terminations_by_core[resource["logical_cpu"]][resource["cpu_termination"]] += 1
     ticks = sum(result["steps"] for result in results)
     return stats | dict(
         executor=executor, workers=len(slots), seats=seats, matches=games, ticks=ticks,
@@ -133,6 +139,8 @@ def run(output, artifact, slots, executor, seats, games, maps=None, *, opponent=
         kit_counts=dict(Counter(row["setup"]["kit"] for row in rows)) if seats == 2 else {},
         committed_games_and_elapsed_seconds=completions,
         runtime_core_counts=core_counts, cpu_timeouts=sum(r["cpu_timeouts"] for r in resources),
+        cpu_terminations_by_core=dict(cpu_terminations_by_core),
+        private_meter_replies=sum(len(r.get("meter_trace", {}).get("replies", [])) for r in resources),
         tail_cpu_ms_percentiles=percentiles([r["tail_cpu_ms"] for r in resources]),
         init_wall_ms_percentiles=percentiles([r["init_wall_ms"] for r in resources if r["init_wall_ms"] is not None]),
         core_pairs_checked=len(core_pairs),

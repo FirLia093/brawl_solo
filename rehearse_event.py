@@ -26,7 +26,7 @@ def until(check, timeout=25):
     raise RuntimeError("simulation assertion timed out")
 
 
-def simulate(run):
+def simulate(run, calibration=None, workers=None):
     run = run.resolve()
     run.mkdir(parents=True)
     host = run / "host"
@@ -36,6 +36,33 @@ def simulate(run):
         sample = public_kit.read("player.cpp").decode("utf-8")
     fixture = {"demo-a": sample, "demo-b": sample.replace("action.act = solo::Ability::attack;",
                                                          "action.act = solo::Ability::none;")}
+    maps, variants, first_batch = ["solo_m01", "solo_m02"], 2, 8
+    if calibration is not None:
+        from cpu_policy import Calibration
+        meter = Calibration(calibration)
+        if workers is None:
+            workers = len(meter.rates) // 2
+        meter.slots(2, workers, exact=True, require_repeat=True)
+        maps, variants, first_batch = ["solo_m01", "solo_m02", "solo_m03"], 1, 1
+        # Deliberate, bounded engineering loads exercise rulings without using a real entrant.
+        anchor = "        for (auto cell : obs.broken)"
+        if sample.count(anchor) != 1:
+            raise ValueError("rehearsal probe insertion point changed")
+        fault = """        if (obs.tick == 2 && obs.me.loadout.hero == 0) {
+            const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(65);
+            while (std::chrono::steady_clock::now() < end) {}
+        }
+        if (obs.tick == 2 && obs.me.loadout.hero == 1)
+            std::this_thread::sleep_for(std::chrono::milliseconds(350));
+"""
+        simultaneous = """        if (obs.tick == 2 && obs.me.loadout.hero == 2)
+            std::this_thread::sleep_for(std::chrono::milliseconds(350));
+"""
+        for seat in fixture:
+            fixture[seat] = "#include <chrono>\n#include <thread>\n" + fixture[seat].replace(
+                anchor, simultaneous + (fault if seat == "demo-b" else "") + anchor)
+    if workers is None:
+        workers = 2
     roster = {"demo-a": "Astra（样例操控者）", "demo-b": "Solo SDK 样例"}
     duration = 10
     control.create(host, kit, duration, True)
@@ -49,9 +76,10 @@ def simulate(run):
         device.initialize(run / seat, provision, kit, run / f"{seat}-work", None)
     confirmation = run / "confirmation.json"
     write(confirmation, dict(confirmed_by="模拟主办方", roster=roster, development_seconds=duration,
-                             initial_states=2, maps=["solo_m01", "solo_m02"], games=160, workers=2,
-                             toolchain={"kind": "msvc-rehearsal"}))
-    frozen = freeze_event(host, confirmation)
+                             initial_states=variants, maps=maps, games=len(maps)*variants*40, workers=workers,
+                             toolchain={"kind": "msvc-rehearsal"},
+                             **({"engineering_probe": "paired-faults-v2"} if calibration is not None else {})))
+    frozen = freeze_event(host, confirmation, calibration)
     transport = run / "exchange"
     for seat in roster:
         (transport / seat).mkdir(parents=True)
@@ -130,8 +158,8 @@ def simulate(run):
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(build, roster))
-    initial = results.evaluate(host, limit=8)
-    assert initial["complete"] == 8
+    initial = results.evaluate(host, limit=first_batch)
+    assert initial["complete"] == first_batch
     evaluated = results.evaluate(host)
     assert evaluated["complete"] == frozen["games"]
     release = run / "published"
@@ -149,6 +177,9 @@ def simulate(run):
                     vm_gate="simulation", official_coverage_games=len(rows), official_coverage_pairs=len(pairs),
                     frozen=frozen, first_batch=initial, final_batch=evaluated,
                     independent_recompute=True, standings=report["standings"], audit=records)
+    if calibration is not None:
+        from integration.verify_native_rehearsal import verify
+        evidence["native_judge"] = verify(run)
     write(run / "evidence.json", evidence)
     return run / "evidence.json"
 
@@ -156,4 +187,7 @@ def simulate(run):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("run", type=Path)
-    print(simulate(cli.parse_args().run))
+    cli.add_argument("--calibration", type=Path, help="freeze a validated Windows meter and use native seats on public maps")
+    cli.add_argument("--workers", type=int, help="calibrated pairs of CPU cores")
+    args = cli.parse_args()
+    print(simulate(args.run, args.calibration, args.workers))

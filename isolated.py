@@ -81,13 +81,14 @@ class CpuBudget:
 
 class WindowsBot(PipeBot):
     def __init__(self, artifact, directory, core, rate, *, timeout_limit=FORMAL_TIMEOUT_LIMIT,
-                 host_mask=None):
+                 host_mask=None, record_meter=False):
         from windows_seat import InvalidExecutable, NativeProcess, appcontainer, cycles
 
         if artifact.kind != "native" or not artifact.content.startswith(b"MZ"):
             raise BotFault("invalid_executable")
         start = perf_counter()
         self.budget = CpuBudget(rate, timeout_limit)
+        self.meter_samples = [] if record_meter else None
         self.core = core
         self.host_mask = host_mask
         self.read_cycles = cycles
@@ -141,6 +142,8 @@ class WindowsBot(PipeBot):
             self.sample_count += 1
 
     def check_reply(self, sample, wall_ms):
+        if self.meter_samples is not None:
+            self.meter_samples.append([sample, round(wall_ms * 1000)])
         self.budget.account(sample, wall_ms)
 
     def receive(self, started, deadline):
@@ -171,7 +174,8 @@ class WindowsBot(PipeBot):
         try:
             super().close()
             self.peak = self.process.peak_commit()
-            self.total_cpu_ms = cycles(self.process.handle) / self.budget.rate
+            self.final_cycles = cycles(self.process.handle)
+            self.total_cpu_ms = self.final_cycles / self.budget.rate
             self.legacy_cpu_ms = cpu_ms(self.process.handle)
             if self.read_error is not None:
                 raise self.read_error
@@ -181,13 +185,17 @@ class WindowsBot(PipeBot):
             self.stack.close()
 
     def diagnostics(self):
-        return self.budget.summary() | dict(
+        resources = self.budget.summary() | dict(
             logical_cpu=self.core, setup_ms=self.setup_ms, peak_commit_bytes=self.peak,
             tail_cpu_ms=self.total_cpu_ms - self.budget.previous / self.budget.rate,
             process_cpu_ms=self.total_cpu_ms, process_legacy_cpu_ms=self.legacy_cpu_ms,
             accounting_read_us=self.sample_cost * 1e6 / self.sample_count if self.sample_count else None,
             wall_timeout_cpu_ms=self.wall_timeout_cycles_ms, exit_code=self.last_exit_code,
         )
+        if self.meter_samples is not None:
+            resources["meter_trace"] = dict(version=1, cycles_per_ms=self.budget.rate,
+                                           replies=self.meter_samples, exit_cycles=self.final_cycles)
+        return resources
 
 
 def apply_forfeits(result):
@@ -215,7 +223,7 @@ def paired_slot(match_id, entrants, slot):
     return tuple(slot[first ^ int(leg) ^ order.index(name)] for name in entrants)
 
 
-def play_official(match, slot, *, record=False, timings=None, pair_leg=None):
+def play_official(match, slot, *, record=False, timings=None, pair_leg=None, record_meter=False):
     if match.limits != WALL_LIMITS:
         raise ValueError("formal mode uses fixed wall-clock limits")
     if len(slot) < len(match.players):
@@ -232,7 +240,7 @@ def play_official(match, slot, *, record=False, timings=None, pair_leg=None):
 
     def session(artifact, directory, seat):
         core, rate = slot[seat]
-        return WindowsBot(artifact, directory, core, rate, host_mask=mask)
+        return WindowsBot(artifact, directory, core, rate, host_mask=mask, record_meter=record_meter)
 
     with thread_affinity(mask):
         result, replay = play(match, record, session_factory=session, execution=EXECUTION, timings=timings)

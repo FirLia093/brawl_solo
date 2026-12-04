@@ -170,7 +170,7 @@ def registered_game():
     return load_game("brawl_solo", ["adapter"])
 
 
-def evaluate(row, artifacts, limits, slot):
+def evaluate(row, artifacts, limits, slot, *, record_meter=False):
     match_started = perf_counter()
     registered = registered_game()
     tape = []
@@ -203,7 +203,8 @@ def evaluate(row, artifacts, limits, slot):
     if slot is None:
         result, _ = play(match, timings=timings)
     else:
-        result, _ = play_official(match, slot, timings=timings, pair_leg=row["id"] if "pair_id" in row else None)
+        result, _ = play_official(match, slot, timings=timings, pair_leg=row["id"] if "pair_id" in row else None,
+                                  record_meter=record_meter)
     for player, metrics in zip(result["players"], telemetry.finish(), strict=True):
         player["metrics"] = metrics
     start = perf_counter()
@@ -214,9 +215,9 @@ def evaluate(row, artifacts, limits, slot):
     return row["id"], encode(result), compressed
 
 
-def _initialize_worker(artifacts, limits):
-    global _artifacts, _limits
-    _artifacts, _limits = artifacts, limits
+def _initialize_worker(artifacts, limits, record_meter=False):
+    global _artifacts, _limits, _record_meter
+    _artifacts, _limits, _record_meter = artifacts, limits, record_meter
 
 
 def _evaluate(row, slot):
@@ -230,7 +231,7 @@ def _evaluate(row, slot):
                                           score=0, faults=[] if artifact else [dict(code="entrant_forfeit", terminal=True)]))
         apply_forfeits(result)
         return row["id"], encode(result), b""
-    return evaluate(row, _artifacts, _limits, slot)
+    return evaluate(row, _artifacts, _limits, slot, record_meter=_record_meter)
 
 
 def run(args):
@@ -259,6 +260,12 @@ def run(args):
         raise ValueError("--calibration applies to isolated matches")
     executor = args.executor or ("process" if isolated else "thread")
     calibration = Calibration(args.calibration) if isolated else None
+    meter_hash = sha256(encode(calibration.document).encode()) if calibration else None
+    if modern and "referee" in doc:
+        from event_admin.solo import referee_profile
+        expected = referee_profile(doc["rehearsal"], meter_hash)
+        if expected != doc["referee"] or expected["execution"] != execution:
+            raise ValueError("execution mode or calibration differs from frozen referee")
     width = max(len(row["seats"]) for row in doc["rows"])
     slots = calibration.slots(width, args.workers, exact=modern, require_repeat=modern) if isolated else [None] * args.workers
     ident = dict(
@@ -269,7 +276,7 @@ def run(args):
         execution=execution,
     )
     if isolated:
-        ident.update(calibration_sha256=sha256(encode(calibration.document).encode()),
+        ident.update(calibration_sha256=meter_hash,
                      core_assignment="paired-physical-v1" if doc.get("version") == 4 else "match-hash-v1",
                      cpu_slots=slots, executor=executor, host=doc["host"])
         # JSON represents the slot tuples as lists.
@@ -322,7 +329,8 @@ def _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor, *, on
         partitions[index].append(row)
     pending = [iter(rows) for rows in partitions]
     pool_type = ProcessPoolExecutor if executor == "process" else ThreadPoolExecutor
-    with pool_type(max_workers=args.workers, initializer=_initialize_worker, initargs=(artifacts, limits)) as pool:
+    record_meter = doc.get("referee", {}).get("execution") == EXECUTION
+    with pool_type(max_workers=args.workers, initializer=_initialize_worker, initargs=(artifacts, limits, record_meter)) as pool:
         running = {}
 
         def submit(index):
@@ -408,6 +416,8 @@ def replay(args):
     if not record:
         raise ValueError("unknown match")
     result = json.loads(record[0])
+    for player in result["players"]:
+        player.get("resources", {}).pop("meter_trace", None)
     if result.get("ruling") == "entrant_forfeit":
         raise ValueError("administratively resolved match has no replay")
     registered = load_game("brawl_solo", ["adapter"])

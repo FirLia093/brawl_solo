@@ -49,11 +49,11 @@ def evaluate(root, limit=None, db=None):
             s["evaluation_started"] = True
             audit(s, "evaluation_started", commitment=s["commitment"])
         write(root / "verified-entries.json", paths)
-        formal = not s["rehearsal"]
+        native = not s["rehearsal"] or manifest.get("referee", {}).get("execution") == league.EXECUTION
     return league.run(Namespace(schedule=root / "schedule.json.gz", db=db or root / "results.sqlite",
-                                players=root / "verified-entries.json", isolated_windows=formal,
-                                calibration=(root / "calibration.json") if formal else None,
-                                init_ms=2000, step_ms=250, executor="process" if formal else "thread",
+                                players=root / "verified-entries.json", isolated_windows=native,
+                                calibration=(root / "calibration.json") if native else None,
+                                init_ms=2000, step_ms=250, executor="process" if native else "thread",
                                 workers=binding["workers"], limit=limit, event_identity=binding))
 
 
@@ -113,6 +113,13 @@ def publish(root, output, db=None):
                     or conn.execute("SELECT COUNT(*) FROM games").fetchone()[0] != len(doc["rows"])):
                 raise ValueError("wrong or incomplete results database, or unresolved incident")
             judge = {k: identity[k] for k in ("engine", "players", "schedule", "execution")}
+            if "referee" in doc:
+                from .solo import referee_profile
+                measured = referee_profile(doc["rehearsal"], identity.get("calibration_sha256"))
+                if (measured != doc["referee"] or measured != manifest["referee"]
+                        or identity["execution"] != measured["execution"]):
+                    raise ValueError("database execution differs from frozen referee")
+                judge["referee"] = measured
             judge.update(public_maps=public_maps, commitment=binding["commitment"],
                          heroes={str(h): info["hero_name"] for h, info in HERO_CATALOG.items()})
             copyfile(schedule, stage / "schedule.json.gz")
@@ -151,6 +158,17 @@ def recompute(release, output):
         raise ValueError("public commitments disagree")
     if commitment["rehearsal"] != doc.get("rehearsal"):
         raise ValueError("schedule and public commitment disagree on rehearsal status")
+    if doc["rehearsal"] is False:
+        from isolated import EXECUTION
+        if judge["execution"] != EXECUTION:
+            raise ValueError("formal results require a native Windows judge")
+    if any("referee" in item for item in (doc, judge, commitment)):
+        from .solo import referee_profile
+        frozen = doc.get("referee") or {}
+        expected = referee_profile(doc["rehearsal"], frozen.get("calibration_sha256"))
+        if (any(item.get("referee") != expected for item in (doc, judge, commitment))
+                or judge["execution"] != expected["execution"]):
+            raise ValueError("published execution or calibration differs from frozen referee")
     if not commitment["rehearsal"] and set(doc["maps"]) != {"solo_m04", "solo_m05", "solo_m06"}:
         raise ValueError("formal standings require exactly the three blind maps")
     with gzip.open(release / "matches.jsonl.gz", "rb") as raw:

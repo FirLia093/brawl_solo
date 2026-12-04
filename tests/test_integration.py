@@ -11,6 +11,33 @@ from package import ROOT, build, verify_player_kit
 
 
 class Integration(unittest.TestCase):
+    def test_public_recompute_rejects_referee_substitution(self):
+        import gzip
+        from shutil import copyfile
+        from event_admin.solo import referee_profile
+        archive = ROOT / "reports/solo-core-v2/mock/published"
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            schedule = json.loads(gzip.decompress((archive / "schedule.json.gz").read_bytes()))
+            commitment = json.loads((archive / "commitment.public.json").read_bytes())
+            judge = json.loads((archive / "judge.json").read_bytes())
+            native = referee_profile(True, "a" * 64)
+            schedule["referee"] = native
+            data = encode(schedule)
+            (root / "schedule.json.gz").write_bytes(gzip.compress(data))
+            commitment.update(referee=native, schedule_sha256=digest(data))
+            write(root / "commitment.public.json", commitment)
+            copyfile(archive / "matches.jsonl.gz", root / "matches.jsonl.gz")
+            judge.update(schedule=digest(data))
+            for execution, profile in [("trusted-local", native),
+                                       ("windows-appcontainer", referee_profile(True, "b"*64)),
+                                       ("windows-appcontainer", None)]:
+                with self.subTest(execution=execution, profile=profile):
+                    write(root / "judge.json", dict(judge, execution=execution, referee=profile))
+                    with self.assertRaisesRegex(ValueError, "frozen referee"):
+                        results.recompute(root, root / "scores.json")
+                    self.assertFalse((root / "scores.json").exists())
+
     def test_formal_build_rejects_unverified_worker(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
