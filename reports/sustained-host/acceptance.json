@@ -1,0 +1,223 @@
+{
+  "source_commit": "5239829",
+  "checks": [
+    {
+      "check": "rehearsal",
+      "returncode": 0,
+      "seconds": 106.906
+    },
+    {
+      "check": "recovery",
+      "returncode": 0,
+      "seconds": 8.211
+    },
+    {
+      "check": "build-sdk",
+      "returncode": 0,
+      "seconds": 2.211
+    },
+    {
+      "check": "sdk",
+      "returncode": 0,
+      "seconds": 77.422
+    },
+    {
+      "check": "build-probe",
+      "returncode": 0,
+      "seconds": 1.476
+    },
+    {
+      "check": "native",
+      "returncode": 0,
+      "seconds": 5.983
+    },
+    {
+      "check": "unittest",
+      "returncode": 0,
+      "seconds": 8.086
+    },
+    {
+      "check": "kits",
+      "returncode": 0,
+      "seconds": 47.774
+    },
+    {
+      "check": "release",
+      "returncode": 0,
+      "seconds": 0.865
+    },
+    {
+      "check": "archive",
+      "returncode": 0,
+      "seconds": 1.085
+    },
+    {
+      "check": "rules",
+      "returncode": 0,
+      "seconds": 0.105
+    },
+    {
+      "check": "audit",
+      "returncode": 0,
+      "seconds": 0.214
+    }
+  ],
+  "native_judge": {
+    "admission": "public-rehearsal",
+    "execution": "windows-appcontainer",
+    "independent_recompute": true,
+    "matches": 120,
+    "metered_replies": 33544,
+    "mirror_pairs": 60,
+    "physical_vs_competition_differences": 24,
+    "private_database_bytes": 3919872,
+    "public_calibration_sha256": "1e0667f25c5adb536c0bc0a60db2ce6178dcc261fcccbf42933bd60f3f64333f",
+    "public_files": 17,
+    "replay_steps": 40328,
+    "terminal_faults": {
+      "cpu_timeout": 24,
+      "wall_timeout": 72
+    },
+    "verified_replays": 120
+  },
+  "publication": {
+    "inventory_sha256": "3ce09ff7f078260ecff3b70ec7378ac1f6890fed7ea000567b266e5e173d030c",
+    "matches": 120,
+    "verified_files": 17
+  },
+  "incident_drill": {
+    "coordinator-exit": {
+      "incident_db_sha256": "53faaec9b260fe8a44ce520f15a973367b9ad5d991909c79afdfaf177dacad55",
+      "original_sha256": "388dc0ac42d9d9d8c786e10c16f1fff579a0a174cebb8a997a5551c7a33e978c",
+      "preserved_games": 118,
+      "publication": {
+        "inventory_sha256": "4f99a536b66faa16e9a7113409c42f74a431702a4acf2fa0471499300350c42e",
+        "matches": 120,
+        "verified_files": 17
+      },
+      "reason": "native match dispatched without a committed result",
+      "recomputed_games": 120,
+      "replayed": 2,
+      "retake_db_sha256": "96f33c1b5b80728870544370864f674cc7dbe6a104b3625e25337287fae90554"
+    },
+    "wake-change": {
+      "incident_db_sha256": "1822e5ae3a3bb973a44e30db9fcd981fbed1050af7926b2fc0dd49acfdf0faf2",
+      "original_sha256": "388dc0ac42d9d9d8c786e10c16f1fff579a0a174cebb8a997a5551c7a33e978c",
+      "preserved_games": 118,
+      "publication": {
+        "inventory_sha256": "e1f76bbfee1461aa679acf31c441d2b16b67d9f4316dd562255d7b12d684ddfb",
+        "matches": 120,
+        "verified_files": 17
+      },
+      "reason": "InfrastructureFailure: Windows resume during match: LastWakeTime 3664557777523 -> 3664557777524",
+      "recomputed_games": 120,
+      "replayed": 2,
+      "retake_db_sha256": "47defef52a0e97ad5bf5de9e8f40b620e17149e65cbcca4e4f95bb5a7f37b0c5"
+    }
+  },
+  "schedule_coverage": [
+    32400,
+    16200
+  ],
+  "batches": {
+    "first_batch": {
+      "added": 1,
+      "complete": 1,
+      "wall_seconds": 0.6930936999851838
+    },
+    "final_batch": {
+      "added": 119,
+      "complete": 120,
+      "wall_seconds": 72.92057060002116
+    }
+  },
+  "sdk": "PASS: 6 maps, 1475 scenarios, 242594 steps, 81 wire samples, 128 illegal actions, 91 walls, 250 wins, 76 draws, 77.25 s",
+  "native_checks": [
+    "background",
+    "bounded_stderr",
+    "candidate_state",
+    "crash",
+    "crash_process_waited",
+    "cross_match_profile",
+    "double_forfeit_and_tail",
+    "flood",
+    "formal_forfeit",
+    "hidden_map",
+    "illegal_actions",
+    "memory_commit",
+    "network_0",
+    "network_1",
+    "network_2",
+    "network_3",
+    "organizer_key_environment",
+    "organizer_key_file",
+    "other_seat_executable",
+    "single_core_affinity",
+    "subprocess",
+    "terminal_pending_shot",
+    "threads",
+    "utf8",
+    "wall",
+    "write_outside_profile"
+  ],
+  "kits": [
+    {
+      "package": "AI乱斗_第一期_Solo_正式陪练开发包.zip",
+      "examples": 4,
+      "replays": 120
+    },
+    {
+      "package": "AI乱斗_第一期_Solo_选手开发工具包.zip",
+      "examples": 4,
+      "replays": 2
+    }
+  ],
+  "packages": {
+    "packages": {
+      "AI乱斗_第一期_Solo_选手开发工具包.zip": {
+        "sha256": "6fc462287338262679d80328f5084d6729c75ff9ddb08142cfce422898196281",
+        "files": 59
+      },
+      "AI乱斗_第一期_Solo_正式陪练开发包.zip": {
+        "sha256": "fe8d39cbf121d525942a5ae6a0ffc9313852c82e61278d0d8394dd174e4d38e6",
+        "files": 63
+      }
+    }
+  },
+  "historic_archive": {
+    "commit": "e270b24597d74f97e74f41d6890b09dee7fd47d1",
+    "games": 160,
+    "replay_steps": 813,
+    "published_files": 17,
+    "player_kit_sha256": "0c883550f1e337856ecfeb63fc873a8ce4fa7f318c634fae7042363b7bbad889"
+  },
+  "scan": {
+    "scope": "tracked and unignored files",
+    "scanned": 278,
+    "findings": []
+  },
+  "local_history": {
+    "scanned": 529,
+    "findings": 44,
+    "candidates": 0
+  },
+  "logs_sha256": {
+    "rehearsal": "b945ca6a1d26db1f4fd50597940e33db2c7d7fe22ff8b7e76350edf7fb7883c2",
+    "recovery": "5e8437d4a9da1920dfbf9733ec39108879c311cfc8f4a0de06d7fd3b6b79b090",
+    "build-sdk": "5d89b5de7621856fa43c87b27b60609c4119aa6ff432bd4438e9ebb52aad465c",
+    "sdk": "6d891b68c04e5288c179a2144ac2f3e4be31e2007628516f58e2baab68107c9d",
+    "build-probe": "c35648743dab2acfe7e139712812cad596cd9ef94fd27a6d8cb00eb7e3c012cf",
+    "native": "cec8ee3e3869530db54553c8df988613738dcb3a8cee99f3e4173743caef3e43",
+    "unittest": "ad0fc6953605a838b9a743e3c3a4681ac694815a8f57356403969f985392395c",
+    "kits": "a869729b07dd58e651ff699234051b2154233ae697d03862ffd9c3956050d3f1",
+    "release": "c206dd9fe64e15c4ea87968b66332624fd3141691f3b87ec5fb4139ce71bff74",
+    "archive": "8972177584be38646acda594085fb9b9644b47df4b4ae9c98bfd7b8da9c2997f",
+    "rules": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "audit": "1c7502469e6c29b31917211deb2fe04a1502040b6a67f28a969a000cff293d4a"
+  },
+  "final_tree_scan": {
+    "scope": "tracked and unignored files",
+    "scanned": 280,
+    "findings": []
+  }
+}
