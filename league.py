@@ -1,7 +1,7 @@
 """Organizer CLI: seal a draw, run resumable batches, score and replay."""
 
 import argparse
-from contextlib import closing
+from contextlib import closing, contextmanager, nullcontext
 from collections import Counter
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, wait
 from dataclasses import replace
@@ -307,6 +307,40 @@ def slot_assignments(rows, workers):
         yield seen[pair], row
 
 
+@lru_cache(maxsize=1)
+def _power_query():
+    import ctypes
+    query = ctypes.WinDLL("powrprof").CallNtPowerInformation
+    query.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_ulong, ctypes.c_void_p, ctypes.c_ulong]
+    query.restype = ctypes.c_long
+    return query
+
+
+def last_wake_time():
+    import ctypes
+    value = ctypes.c_ulonglong()
+    status = _power_query()(14, None, 0, ctypes.byref(value), ctypes.sizeof(value))
+    if status != 0:
+        raise InfrastructureFailure(f"cannot read Windows LastWakeTime: {status:#x}")
+    return value.value
+
+
+@contextmanager
+def prevent_idle_sleep():
+    """Keep the active native batch awake, restoring this thread's previous request on exit."""
+    import ctypes
+    set_state = ctypes.WinDLL("kernel32", use_last_error=True).SetThreadExecutionState
+    set_state.argtypes, set_state.restype = [ctypes.c_uint32], ctypes.c_uint32
+    previous = set_state(0x80000001)  # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+    if not previous:
+        raise InfrastructureFailure(f"cannot request awake state: {ctypes.get_last_error()}")
+    try:
+        yield
+    finally:
+        if not set_state(previous):
+            raise InfrastructureFailure(f"cannot restore awake state: {ctypes.get_last_error()}")
+
+
 def _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor, *, on_commit=None):
     with conn:
         conn.execute("BEGIN IMMEDIATE")
@@ -330,32 +364,46 @@ def _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor, *, on
     pending = [iter(rows) for rows in partitions]
     pool_type = ProcessPoolExecutor if executor == "process" else ThreadPoolExecutor
     record_meter = doc.get("referee", {}).get("execution") == EXECUTION
-    with pool_type(max_workers=args.workers, initializer=_initialize_worker, initargs=(artifacts, limits, record_meter)) as pool:
+    awake = prevent_idle_sleep() if record_meter and jobs else nullcontext()
+    with awake, pool_type(max_workers=args.workers, initializer=_initialize_worker, initargs=(artifacts, limits, record_meter)) as pool:
         running = {}
 
         def submit(index):
             if (row := next(pending[index], None)) is not None:
-                running[pool.submit(_evaluate, row, slots[index])] = (index, row["id"])
+                wake = None
+                if record_meter:
+                    # Only a committed result releases this reservation. It survives a dead coordinator.
+                    with conn:
+                        conn.execute("INSERT INTO incidents VALUES (?,datetime('now'),?)",
+                                     (row["id"], "native match dispatched without a committed result"))
+                    wake = last_wake_time()
+                running[pool.submit(_evaluate, row, slots[index])] = (index, row["id"], wake)
 
         for index in range(len(slots)):
             submit(index)
         while running:
             done, _ = wait(running, return_when=FIRST_COMPLETED)
-            in_flight = sorted(match_id for _, match_id in running.values())
+            in_flight = sorted(item[1] for item in running.values())
             answers = []
             for task in done:
-                index, match_id = running.pop(task)
+                index, match_id, wake = running.pop(task)
                 try:
+                    if record_meter:
+                        current_wake = last_wake_time()
+                        if current_wake != wake:
+                            raise InfrastructureFailure(f"Windows resume during match: LastWakeTime {wake} -> {current_wake}")
                     answers.append((index, task.result()))
                 except Exception as exc:
                     # Include every uncommitted in-flight match in an unknown host failure.
                     with conn:
-                        conn.executemany("INSERT OR IGNORE INTO incidents VALUES (?,datetime('now'),?)",
+                        conn.executemany("INSERT OR REPLACE INTO incidents VALUES (?,datetime('now'),?)",
                                          ((mid, f"{type(exc).__name__}: {exc}") for mid in in_flight))
                     raise InfrastructureFailure(f"run paused at {match_id}: {exc}") from exc
             before = perf_counter()
             with conn:
                 conn.executemany("INSERT INTO games VALUES (?,?,?)", (answer for _, answer in answers))
+                if record_meter:
+                    conn.executemany("DELETE FROM incidents WHERE id=?", ((answer[0],) for _, answer in answers))
             db_seconds += perf_counter() - before
             added += len(answers)
             if on_commit is not None:

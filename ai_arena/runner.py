@@ -62,20 +62,28 @@ class PipeBot:
 
     def _write(self):
         stream = self.process.stdin
+        trace = getattr(self, "transport_trace", None)
         try:
             while (message := self.stdin.get()) is not None:
+                if trace is not None:
+                    trace["write_start"].append(time.perf_counter())
                 stream.write(message)
                 stream.flush()
+                if trace is not None:
+                    trace["flushed"].append(time.perf_counter())
         except (OSError, ValueError):
             pass
 
     def _read(self):
         stream = self.process.stdout
+        trace = getattr(self, "transport_trace", None)
         try:
             while True:
                 line = stream.readline(LINE_LIMIT + 1)
                 arrival = time.perf_counter()
                 sample = self.sample_reply() if line else None
+                if trace is not None and line:
+                    trace["read_and_sampled"].append([arrival, time.perf_counter()])
                 self.stdout.put_nowait((arrival, line, sample))
                 if not line or len(line) > LINE_LIMIT:
                     return
@@ -110,6 +118,9 @@ class PipeBot:
             pass
 
     def send(self, data: bytes):
+        trace = getattr(self, "transport_trace", None)
+        if trace is not None:
+            trace["enqueued"].append(time.perf_counter())
         self.stdin.put_nowait(data)
 
     def receive(self, started: float, deadline: float) -> str:

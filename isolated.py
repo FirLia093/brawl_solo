@@ -89,6 +89,8 @@ class WindowsBot(PipeBot):
         start = perf_counter()
         self.budget = CpuBudget(rate, timeout_limit)
         self.meter_samples = [] if record_meter else None
+        self.transport_trace = ({k: [] for k in ("enqueued", "write_start", "flushed", "read_and_sampled")}
+                                if record_meter else None)
         self.core = core
         self.host_mask = host_mask
         self.read_cycles = cycles
@@ -194,7 +196,8 @@ class WindowsBot(PipeBot):
         )
         if self.meter_samples is not None:
             resources["meter_trace"] = dict(version=1, cycles_per_ms=self.budget.rate,
-                                           replies=self.meter_samples, exit_cycles=self.final_cycles)
+                                           replies=self.meter_samples, exit_cycles=self.final_cycles,
+                                           process_id=self.process.pid, transport_qpc_seconds=self.transport_trace)
         return resources
 
 

@@ -9,7 +9,7 @@ from hashlib import sha256
 from math import ceil
 from statistics import median
 from tempfile import TemporaryDirectory
-from time import perf_counter
+from time import perf_counter, time
 from types import SimpleNamespace
 
 import arena
@@ -54,8 +54,10 @@ def percentiles(values):
     return {str(p): ordered[ceil(len(ordered)*p/100)-1] for p in (50, 95, 99, 100)}
 
 
-def run(output, artifact, slots, executor, seats, games, maps=None, *, opponent=None, resume_after=0, verify_all=False):
+def run(output, artifact, slots, executor, seats, games, maps=None, *, opponent=None, resume_after=0, verify_all=False,
+        keep_database=None):
     rows = benchmark_rows(seats, games, maps)
+    clock_anchor = {"qpc_seconds": perf_counter(), "unix_seconds": time()}
     # Exercise the same private resource writes as the native Solo organizer.
     batch_doc = {"rows": rows, "referee": {"execution": EXECUTION} if seats == 2 else {}}
     artifacts = dict.fromkeys(rows[0]["seats"], artifact)
@@ -64,7 +66,9 @@ def run(output, artifact, slots, executor, seats, games, maps=None, *, opponent=
     args = SimpleNamespace(workers=len(slots), limit=None)
     with TemporaryDirectory(dir=output.parent, prefix="brawl-bench-") as directory:
         root = Path(directory)
-        db = root / "bench.sqlite"
+        db = keep_database or root / "bench.sqlite"
+        if keep_database is not None:
+            db.touch(exist_ok=False)
         with closing(connect(db)) as conn:
             completions = []
             def batch(limit):
@@ -125,7 +129,7 @@ def run(output, artifact, slots, executor, seats, games, maps=None, *, opponent=
             cpu_terminations_by_core[resource["logical_cpu"]][resource["cpu_termination"]] += 1
     ticks = sum(result["steps"] for result in results)
     return stats | dict(
-        executor=executor, workers=len(slots), seats=seats, matches=games, ticks=ticks,
+        executor=executor, workers=len(slots), seats=seats, matches=games, ticks=ticks, clock_anchor=clock_anchor,
         matches_per_second=games / stats["wall_seconds"], ticks_per_second=ticks / stats["wall_seconds"],
         replay_verifications=len(rows) if verify_all else 1, replay_verification_seconds=verification_seconds,
         representative_replay_verify_and_export_seconds=export, summed_match_phase_seconds=dict(phases), faults=dict(faults),

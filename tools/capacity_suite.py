@@ -46,6 +46,7 @@ def main():
     cli.add_argument("output", type=Path)
     cli.add_argument("--workers", type=int, required=True)
     cli.add_argument("--measurement-only", action="store_true")
+    cli.add_argument("--keep-databases", action="store_true", help="keep private per-profile SQLite records in the new output directory")
     cli.add_argument("--profiles", nargs="+", choices=PROFILES, default=list(PROFILES))
     cli.add_argument("--matches", type=int, help="override the number of games per profile (complete pairs)")
     args = cli.parse_args()
@@ -73,7 +74,7 @@ def main():
             count = args.matches or count
             stats = run(args.output/"bench.json", bots[left], slots, "process", 2, count, MAPS,
                         opponent=bots[right], resume_after=8 if name == "template" and count > 8 else 0,
-                        verify_all=name == "template")
+                        verify_all=name == "template", keep_database=args.output/(name+".sqlite") if args.keep_databases else None)
             row = dict(profile=name, measured_only=args.measurement_only,
                        calibration_passed=doc["passed"] is True and not failures, calibration_failures=failures,
                        calibration_sha256=sha256(args.calibration.read_bytes()).hexdigest(),

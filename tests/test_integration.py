@@ -11,6 +11,74 @@ from package import ROOT, build, verify_player_kit
 
 
 class Integration(unittest.TestCase):
+    def test_verified_inputs_bind_source_headers_profile_binary_and_log(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = b"int main() {}\n"
+            manifest = {"files": {"player.cpp": {"sha256": digest(source)}}}
+            submission = digest(encode(manifest))
+            sealed = root / "submissions" / "demo" / submission
+            sealed.mkdir(parents=True)
+            write(sealed / "manifest.json", manifest)
+            (sealed / "player.cpp").write_bytes(source)
+            headers = {name: (ROOT / name).read_bytes() for name in builder.HEADER_NAMES}
+            profile = {"kind": "msvc-rehearsal"}
+            def kit(contents):
+                with ZipFile(root / "player-kit.zip", "w") as archive:
+                    for name, data in contents.items():
+                        archive.writestr(name, data)
+            kit(headers)
+            job, _ = builder.sealed_job(root, "demo", submission, profile)
+            info = dict(job=digest(encode(job)), status="ok", binary_sha256=digest(b"exe"), log_sha256=digest(b"log"))
+            attempt = digest(encode(info))
+            folder = root / "builds" / "demo" / attempt
+            folder.mkdir(parents=True)
+            write(folder / "result.json", info)
+            (folder / "player.exe").write_bytes(b"exe")
+            (folder / "compile.log").write_bytes(b"log")
+            seat = dict(status="received", build={**info, "attempt": attempt}, submission=submission, job=info["job"])
+            state = dict(id="demo", commitment="demo", members={"demo": seat})
+            config = dict(config=dict(toolchain=profile, workers=1))
+            self.assertIn("demo", results.inputs(root, state, config)[0])
+            for file in (sealed / "player.cpp", folder / "player.exe", folder / "compile.log"):
+                with self.subTest(file=file.name):
+                    original = file.read_bytes()
+                    file.write_bytes(original + b"changed")
+                    with self.assertRaisesRegex(ValueError, "changed"):
+                        results.inputs(root, state, config)
+                    file.write_bytes(original)
+            kit({**headers, "sdk/solo_cpu.hpp": b"changed"})
+            with self.assertRaisesRegex(ValueError, "sealed source or SDK"):
+                results.inputs(root, state, config)
+            kit(headers)
+            with self.assertRaisesRegex(ValueError, "sealed source or SDK"):
+                results.inputs(root, state, dict(config=dict(toolchain={"kind":"different"}, workers=1)))
+
+    def test_publication_verification_uses_both_receipts_and_rebuilds_tables(self):
+        from shutil import copytree
+        original = ROOT / "reports/solo-core-v2/mock/published"
+        commitment = original / "commitment.public.json"
+        with TemporaryDirectory() as tmp:
+            stage = Path(tmp) / "published"
+            copytree(original, stage)
+            index = stage / "SHA256.json"
+            receipt = digest(index.read_bytes())
+            self.assertEqual(results.verify_publication(stage, commitment, receipt)["verified_files"], 17)
+            with self.assertRaisesRegex(ValueError, "receipt"):
+                results.verify_publication(stage, commitment, "0"*64)
+            with self.assertRaisesRegex(ValueError, "pre-event"):
+                results.verify_publication(stage, original/"judge.json", receipt)
+            table = stage / "standings.csv"
+            table.unlink()
+            with self.assertRaisesRegex(ValueError, "missing"):
+                results.verify_publication(stage, commitment, receipt)
+            table.write_bytes(b"incomplete standings")
+            hashes = json.loads(index.read_bytes())
+            hashes[table.name] = digest(table.read_bytes())
+            write(index, hashes)
+            with self.assertRaisesRegex(ValueError, "derived score or table"):
+                results.verify_publication(stage, commitment, digest(index.read_bytes()))
+
     def test_public_recompute_rejects_referee_substitution(self):
         import gzip
         from shutil import copyfile
@@ -37,6 +105,29 @@ class Integration(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "frozen referee"):
                         results.recompute(root, root / "scores.json")
                     self.assertFalse((root / "scores.json").exists())
+
+    def test_rehashed_truncated_or_incomplete_match_stream_is_rejected(self):
+        import gzip
+        from shutil import copytree
+        original = ROOT / "reports/solo-core-v2/mock/published"
+        with TemporaryDirectory() as tmp:
+            release = Path(tmp) / "release"
+            copytree(original, release)
+            raw = release / "matches.jsonl.gz"
+            compressed = raw.read_bytes()
+            rows = gzip.decompress(compressed).splitlines(keepends=True)
+            index = release / "SHA256.json"
+            hashes = json.loads(index.read_bytes())
+            for case, material, error in (
+                    ("partial gzip", compressed[:-5], EOFError),
+                    ("missing leg", gzip.compress(b"".join(rows[:-1])), ValueError),
+                    ("extra leg", gzip.compress(b"".join(rows+[rows[-1]])), ValueError)):
+                with self.subTest(case=case):
+                    raw.write_bytes(material)
+                    hashes[raw.name] = digest(material)
+                    write(index, hashes)
+                    with self.assertRaises(error):
+                        results.verify_publication(release, original / "commitment.public.json", digest(index.read_bytes()))
 
     def test_formal_build_rejects_unverified_worker(self):
         with TemporaryDirectory() as tmp:

@@ -4,6 +4,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from pathlib import Path
+from shutil import copyfile
 import subprocess
 import sys
 from time import monotonic, sleep
@@ -80,6 +81,8 @@ def simulate(run, calibration=None, workers=None):
                              toolchain={"kind": "msvc-rehearsal"},
                              **({"engineering_probe": "paired-faults-v2"} if calibration is not None else {})))
     frozen = freeze_event(host, confirmation, calibration)
+    pre_event = run / "pre-event-commitment.json"
+    copyfile(host / "commitment.public.json", pre_event)
     transport = run / "exchange"
     for seat in roster:
         (transport / seat).mkdir(parents=True)
@@ -163,7 +166,8 @@ def simulate(run, calibration=None, workers=None):
     evaluated = results.evaluate(host)
     assert evaluated["complete"] == frozen["games"]
     release = run / "published"
-    results.publish(host, release)
+    publication = results.publish(host, release)
+    verified = results.verify_publication(release, pre_event, publication["inventory_sha256"])
     report = results.recompute(release, run / "independently-recomputed.json")
     assert read(release / "results.json") == report
     full = {f"seat-{i}": str(i) for i in range(10)}
@@ -176,7 +180,7 @@ def simulate(run, calibration=None, workers=None):
     evidence = dict(transport="two separate seat processes with per-seat file relay; deliberate demo-b exchange outage",
                     vm_gate="simulation", official_coverage_games=len(rows), official_coverage_pairs=len(pairs),
                     frozen=frozen, first_batch=initial, final_batch=evaluated,
-                    independent_recompute=True, standings=report["standings"], audit=records)
+                    independent_recompute=True, publication=verified, standings=report["standings"], audit=records)
     if calibration is not None:
         from integration.verify_native_rehearsal import verify
         evidence["native_judge"] = verify(run)

@@ -46,21 +46,25 @@ def archive_to(path, files):
             raise
 
 
+def sealed_job(root, seat, submission, profile):
+    submission_path = root / "submissions" / seat / submission
+    manifest = read(submission_path / "manifest.json")
+    source = (submission_path / "player.cpp").read_bytes()
+    if digest(encode(manifest)) != submission or digest(source) != manifest["files"]["player.cpp"]["sha256"]:
+        raise ValueError("sealed source changed")
+    with ZipFile(root / "player-kit.zip") as kit:
+        contents = {name: kit.read(name) for name in sorted(HEADER_NAMES)}
+    contents["player.cpp"] = source
+    return dict(version=1, profile=profile, files={name: digest(v) for name,v in contents.items()}), contents
+
+
 def export_build(root, seat, output):
     with state_at(root, True) as state:
         m = check(root, state)
         entrant = state["members"][seat]
         if entrant["status"] != "received" or entrant.get("build", {}).get("status") == "ok":
             raise ValueError("build export needs a sealed source without an accepted executable")
-        submission_path = root / "submissions" / seat / entrant["submission"]
-        manifest = read(submission_path / "manifest.json")
-        source = (submission_path / "player.cpp").read_bytes()
-        if digest(encode(manifest)) != entrant["submission"] or digest(source) != manifest["files"]["player.cpp"]["sha256"]:
-            raise ValueError("sealed source changed")
-        with ZipFile(root / "player-kit.zip") as kit:
-            contents = {name: kit.read(name) for name in sorted(HEADER_NAMES)}
-        contents["player.cpp"] = source
-        job = dict(version=1, profile=m["config"]["toolchain"], files={name: digest(v) for name, v in contents.items()})
+        job, contents = sealed_job(root, seat, entrant["submission"], m["config"]["toolchain"])
         job_id = digest(encode(job))
         archive_to(output, {"job.json": encode(job), **contents})
         entrant["job"] = job_id
