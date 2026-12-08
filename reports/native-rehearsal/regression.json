@@ -1,0 +1,50 @@
+{
+  "sdk": "PASS: 6 maps, 1475 scenarios, 242594 steps, 81 wire samples, 128 illegal actions, 91 walls, 250 wins, 76 draws, 92.11 s",
+  "native": [
+    "background",
+    "bounded_stderr",
+    "candidate_state",
+    "crash",
+    "crash_process_waited",
+    "cross_match_profile",
+    "double_forfeit_and_tail",
+    "flood",
+    "formal_forfeit",
+    "hidden_map",
+    "illegal_actions",
+    "memory_commit",
+    "network_0",
+    "network_1",
+    "network_2",
+    "network_3",
+    "organizer_key_environment",
+    "organizer_key_file",
+    "other_seat_executable",
+    "single_core_affinity",
+    "subprocess",
+    "terminal_pending_shot",
+    "threads",
+    "utf8",
+    "wall",
+    "write_outside_profile"
+  ],
+  "unit": "unittest.txt",
+  "kits": [
+    {
+      "package": "AI乱斗_第一期_Solo_正式陪练开发包.zip",
+      "examples": 4,
+      "replays": 120
+    },
+    {
+      "package": "AI乱斗_第一期_Solo_选手开发工具包.zip",
+      "examples": 4,
+      "replays": 2
+    }
+  ],
+  "wake_event": {
+    "provider": "Microsoft-Windows-Power-Troubleshooter",
+    "id": 1,
+    "SleepTime": "2026-12-03T08:20:26.5717286Z",
+    "WakeTime": "2026-12-03T09:21:23.6285321Z"
+  }
+}

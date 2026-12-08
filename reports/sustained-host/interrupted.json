@@ -1,0 +1,14 @@
+{
+  "committed": 111,
+  "unresolved": [
+    {
+      "match": "solo-000038-1",
+      "reason": "native match dispatched without a committed result"
+    }
+  ],
+  "database_sha256": "414e3bee4d2513f52db5378bad569200adeb8c4677633b526416c0d089930834",
+  "first_snapshot": "2026-12-05T01:51:02.7449211+00:00",
+  "last_snapshot": "2026-12-06T14:03:25.0432909+00:00",
+  "snapshots": 53,
+  "completed_batch": false
+}

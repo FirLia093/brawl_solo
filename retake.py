@@ -1,7 +1,7 @@
 """Open a new results database for a whole-block organizer ruling; preserve the old one."""
 
 import argparse
-from contextlib import closing
+from contextlib import ExitStack, closing
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -9,6 +9,7 @@ import sqlite3
 
 from league import identity, unpack
 from engine.rules import decode_setup
+from event_admin.common import database
 
 
 def block(row):
@@ -28,7 +29,15 @@ def prepare(schedule, source, output, match_id, reason):
     ids = [r["id"] for r in doc["rows"] if block(r) == scope]
     if len(ids) != (2 if len(wanted["seats"]) == 2 else 25):
         raise ValueError("invalid retake block")
-    with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)) as old:
+    if output.exists():
+        raise FileExistsError(output)
+    with ExitStack() as stack:
+        old = stack.enter_context(closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)))
+        # A native dispatcher holds this lock until every worker exits. Never adjudicate a live reservation.
+        source_lock = source.with_suffix(".writer-lock.sqlite")
+        if source_lock.exists():
+            stack.enter_context(database(source_lock, True))
+        stack.enter_context(database(output.with_suffix(".writer-lock.sqlite"), True))
         if identity(old)["schedule"] != digest:
             raise ValueError("unrelated source database")
         # Exclusive name reservation protects the original and previous adjudications.

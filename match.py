@@ -8,7 +8,7 @@ from datetime import datetime
 from itertools import product
 import os
 from pathlib import Path
-from queue import Queue
+from threading import Lock
 from statistics import mean
 import subprocess
 import sys
@@ -165,10 +165,10 @@ def run(args):
     if args.mode == "formal" and os.name != "nt":
         raise ValueError("正式模式需要 Windows x64。参阅 README 的主办方正式测试流程。")
     workers = min(args.workers, len(setups))
-    slots = Queue()
     if args.mode == "formal":
-        for slot in Calibration(args.calibration).slots(2, workers):
-            slots.put(slot)
+        workers = min(workers, len({setup.pair for setup in setups}))
+        slots = Calibration(args.calibration).slots(2, workers)
+        locks = [Lock() for slot in slots]
     opponent = args.opponent or ("template" if args.mode == "formal" else "novice")
     a, a_info = resolve(args.source, "A", args.mode)
     b, b_info = resolve(opponent, "B", args.mode)
@@ -188,11 +188,10 @@ def run(args):
         start = perf_counter()
         try:
             if args.mode == "formal":
-                slot = slots.get()
-                try:
-                    result, replay = play_official(job, slot, record=args.replays)
-                finally:
-                    slots.put(slot)
+                slot = setup.pair % workers
+                with locks[slot]:
+                    result, replay = play_official(job, slots[slot], record=args.replays,
+                                                  pair_leg=f"local-{setup.pair}-{int(setup.flipped)}")
             else:
                 result, replay = play(job, args.replays, session_factory=MeasuredLocalBot)
                 apply_forfeits(result)

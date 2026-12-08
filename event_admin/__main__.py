@@ -64,6 +64,7 @@ def parser():
     p = add("publish", "root", "output")
     p.add_argument("--db", type=Path)
     add("recompute", "release", "output")
+    add("verify-publication", "release", "commitment").add_argument("--inventory-sha256", required=True)
     add("map-audit", "checkout")
     add("status", "root").add_argument("--db", type=Path)
     add("audit", "root")
@@ -120,6 +121,8 @@ def dispatch(a):
         return results.evaluate(a.root, a.limit, a.db)
     if a.cmd == "publish":
         return results.publish(a.root, a.output, a.db)
+    if a.cmd == "verify-publication":
+        return results.verify_publication(a.release, a.commitment, a.inventory_sha256)
     return {"matches": results.recompute(a.release, a.output)["matches"], "file": str(a.output)}
 
 
@@ -130,7 +133,7 @@ def main():
         result = dispatch(args)
     except KeyboardInterrupt:
         return 130
-    except (OSError, ValueError, KeyError, RuntimeError, sqlite3.Error, subprocess.SubprocessError, BadZipFile) as exc:
+    except (EOFError, OSError, ValueError, KeyError, RuntimeError, sqlite3.Error, subprocess.SubprocessError, BadZipFile) as exc:
         cli.exit(2, f"{args.cmd}: {exc}\n")
     if result is not None:
         print(json.dumps(result, ensure_ascii=True, indent=2))

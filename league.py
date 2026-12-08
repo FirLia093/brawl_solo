@@ -1,7 +1,7 @@
 """Organizer CLI: seal a draw, run resumable batches, score and replay."""
 
 import argparse
-from contextlib import closing
+from contextlib import closing, contextmanager, nullcontext
 from collections import Counter
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, wait
 from dataclasses import replace
@@ -170,7 +170,7 @@ def registered_game():
     return load_game("brawl_solo", ["adapter"])
 
 
-def evaluate(row, artifacts, limits, slot):
+def evaluate(row, artifacts, limits, slot, *, record_meter=False):
     match_started = perf_counter()
     registered = registered_game()
     tape = []
@@ -203,7 +203,8 @@ def evaluate(row, artifacts, limits, slot):
     if slot is None:
         result, _ = play(match, timings=timings)
     else:
-        result, _ = play_official(match, slot, timings=timings)
+        result, _ = play_official(match, slot, timings=timings, pair_leg=row["id"] if "pair_id" in row else None,
+                                  record_meter=record_meter)
     for player, metrics in zip(result["players"], telemetry.finish(), strict=True):
         player["metrics"] = metrics
     start = perf_counter()
@@ -214,9 +215,9 @@ def evaluate(row, artifacts, limits, slot):
     return row["id"], encode(result), compressed
 
 
-def _initialize_worker(artifacts, limits):
-    global _artifacts, _limits
-    _artifacts, _limits = artifacts, limits
+def _initialize_worker(artifacts, limits, record_meter=False):
+    global _artifacts, _limits, _record_meter
+    _artifacts, _limits, _record_meter = artifacts, limits, record_meter
 
 
 def _evaluate(row, slot):
@@ -230,7 +231,7 @@ def _evaluate(row, slot):
                                           score=0, faults=[] if artifact else [dict(code="entrant_forfeit", terminal=True)]))
         apply_forfeits(result)
         return row["id"], encode(result), b""
-    return evaluate(row, _artifacts, _limits, slot)
+    return evaluate(row, _artifacts, _limits, slot, record_meter=_record_meter)
 
 
 def run(args):
@@ -259,8 +260,14 @@ def run(args):
         raise ValueError("--calibration applies to isolated matches")
     executor = args.executor or ("process" if isolated else "thread")
     calibration = Calibration(args.calibration) if isolated else None
+    meter_hash = sha256(encode(calibration.document).encode()) if calibration else None
+    if modern and "referee" in doc:
+        from event_admin.solo import referee_profile
+        expected = referee_profile(doc["rehearsal"], meter_hash)
+        if expected != doc["referee"] or expected["execution"] != execution:
+            raise ValueError("execution mode or calibration differs from frozen referee")
     width = max(len(row["seats"]) for row in doc["rows"])
-    slots = calibration.slots(width, args.workers) if isolated else [None] * args.workers
+    slots = calibration.slots(width, args.workers, exact=modern, require_repeat=modern) if isolated else [None] * args.workers
     ident = dict(
         schedule=digest,
         engine=registered.fingerprint,
@@ -269,7 +276,8 @@ def run(args):
         execution=execution,
     )
     if isolated:
-        ident.update(calibration_sha256=sha256(encode(calibration.document).encode()),
+        ident.update(calibration_sha256=meter_hash,
+                     core_assignment="paired-physical-v1" if doc.get("version") == 4 else "match-hash-v1",
                      cpu_slots=slots, executor=executor, host=doc["host"])
         # JSON represents the slot tuples as lists.
         ident = json.loads(encode(ident))
@@ -283,7 +291,57 @@ def run(args):
         return _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor)
 
 
-def _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor):
+def slot_assignments(rows, workers):
+    """Assign each opponents' successive mirror blocks round-robin before resume filtering."""
+    seen, next_slot = {}, {}
+    for index, row in enumerate(rows):
+        pair = row.get("pair_id")
+        if pair is None:
+            yield index % workers, row
+            continue
+        if pair not in seen:
+            entrants = tuple(sorted(row["seats"]))
+            slot = next_slot.get(entrants, len(seen) % workers)
+            seen[pair] = slot
+            next_slot[entrants] = (slot + 1) % workers
+        yield seen[pair], row
+
+
+@lru_cache(maxsize=1)
+def _power_query():
+    import ctypes
+    query = ctypes.WinDLL("powrprof").CallNtPowerInformation
+    query.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_ulong, ctypes.c_void_p, ctypes.c_ulong]
+    query.restype = ctypes.c_long
+    return query
+
+
+def last_wake_time():
+    import ctypes
+    value = ctypes.c_ulonglong()
+    status = _power_query()(14, None, 0, ctypes.byref(value), ctypes.sizeof(value))
+    if status != 0:
+        raise InfrastructureFailure(f"cannot read Windows LastWakeTime: {status:#x}")
+    return value.value
+
+
+@contextmanager
+def prevent_idle_sleep():
+    """Keep the active native batch awake, restoring this thread's previous request on exit."""
+    import ctypes
+    set_state = ctypes.WinDLL("kernel32", use_last_error=True).SetThreadExecutionState
+    set_state.argtypes, set_state.restype = [ctypes.c_uint32], ctypes.c_uint32
+    previous = set_state(0x80000001)  # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+    if not previous:
+        raise InfrastructureFailure(f"cannot request awake state: {ctypes.get_last_error()}")
+    try:
+        yield
+    finally:
+        if not set_state(previous):
+            raise InfrastructureFailure(f"cannot restore awake state: {ctypes.get_last_error()}")
+
+
+def _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor, *, on_commit=None):
     with conn:
         conn.execute("BEGIN IMMEDIATE")
         if not conn.execute("SELECT 1 FROM run").fetchone():
@@ -293,7 +351,7 @@ def _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor):
     if (incident := conn.execute("SELECT id,reason FROM incidents ORDER BY detected_utc LIMIT 1").fetchone()):
         raise InfrastructureFailure(f"unresolved incident for {incident[0]}: {incident[1]}")
     existing = {x[0] for x in conn.execute("SELECT id FROM games")}
-    jobs = [(i % len(slots), row) for i, row in enumerate(doc["rows"]) if row["id"] not in existing]
+    jobs = [(slot, row) for slot, row in slot_assignments(doc["rows"], len(slots)) if row["id"] not in existing]
     if args.limit is not None:
         jobs = jobs[: args.limit]
 
@@ -305,34 +363,51 @@ def _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor):
         partitions[index].append(row)
     pending = [iter(rows) for rows in partitions]
     pool_type = ProcessPoolExecutor if executor == "process" else ThreadPoolExecutor
-    with pool_type(max_workers=args.workers, initializer=_initialize_worker, initargs=(artifacts, limits)) as pool:
+    record_meter = doc.get("referee", {}).get("execution") == EXECUTION
+    awake = prevent_idle_sleep() if record_meter and jobs else nullcontext()
+    with awake, pool_type(max_workers=args.workers, initializer=_initialize_worker, initargs=(artifacts, limits, record_meter)) as pool:
         running = {}
 
         def submit(index):
             if (row := next(pending[index], None)) is not None:
-                running[pool.submit(_evaluate, row, slots[index])] = (index, row["id"])
+                wake = None
+                if record_meter:
+                    # Only a committed result releases this reservation. It survives a dead coordinator.
+                    with conn:
+                        conn.execute("INSERT INTO incidents VALUES (?,datetime('now'),?)",
+                                     (row["id"], "native match dispatched without a committed result"))
+                    wake = last_wake_time()
+                running[pool.submit(_evaluate, row, slots[index])] = (index, row["id"], wake)
 
         for index in range(len(slots)):
             submit(index)
         while running:
             done, _ = wait(running, return_when=FIRST_COMPLETED)
-            in_flight = sorted(match_id for _, match_id in running.values())
+            in_flight = sorted(item[1] for item in running.values())
             answers = []
             for task in done:
-                index, match_id = running.pop(task)
+                index, match_id, wake = running.pop(task)
                 try:
+                    if record_meter:
+                        current_wake = last_wake_time()
+                        if current_wake != wake:
+                            raise InfrastructureFailure(f"Windows resume during match: LastWakeTime {wake} -> {current_wake}")
                     answers.append((index, task.result()))
                 except Exception as exc:
                     # Include every uncommitted in-flight match in an unknown host failure.
                     with conn:
-                        conn.executemany("INSERT OR IGNORE INTO incidents VALUES (?,datetime('now'),?)",
+                        conn.executemany("INSERT OR REPLACE INTO incidents VALUES (?,datetime('now'),?)",
                                          ((mid, f"{type(exc).__name__}: {exc}") for mid in in_flight))
                     raise InfrastructureFailure(f"run paused at {match_id}: {exc}") from exc
             before = perf_counter()
             with conn:
                 conn.executemany("INSERT INTO games VALUES (?,?,?)", (answer for _, answer in answers))
+                if record_meter:
+                    conn.executemany("DELETE FROM incidents WHERE id=?", ((answer[0],) for _, answer in answers))
             db_seconds += perf_counter() - before
             added += len(answers)
+            if on_commit is not None:
+                on_commit(added, perf_counter() - started)
             for index, _ in answers:
                 submit(index)
     return dict(added=added, complete=len(existing) + added, expected=len(doc["rows"]),
@@ -389,6 +464,8 @@ def replay(args):
     if not record:
         raise ValueError("unknown match")
     result = json.loads(record[0])
+    for player in result["players"]:
+        player.get("resources", {}).pop("meter_trace", None)
     if result.get("ruling") == "entrant_forfeit":
         raise ValueError("administratively resolved match has no replay")
     registered = load_game("brawl_solo", ["adapter"])

@@ -1,6 +1,6 @@
 # 第一期 Solo 主办方操作手册
 
-**集成候选版状态为“等待正式陪练及最终冻结”。** 当前可用工程样例完成模拟收卷、编译与评测。下文的正式命令用于最终签收后的受控部署，当前版本会拒绝正式冻结、构建和评测。私图随工程加密交付，恢复方式及密钥交接见 [交接清单](HANDOFF.md)。本轮模拟结果、回放与安全证据见 [集成验收](TEST_REPORT.md)。
+**集成候选版状态为“等待正式陪练及最终冻结”。** 当前可用工程样例完成模拟收卷、编译与评测。下文的正式命令用于最终签收后的受控部署，当前版本会拒绝正式冻结、构建和评测。私图随工程加密交付，恢复方式及密钥交接见 [交接清单](HANDOFF.md)。本轮模拟结果、回放与安全证据见 [集成验收](reports/solo-core-v2/acceptance.md)。
 
 一期的正式入口为 `python -B -m event_admin`。本文命令从受控裁判副本的 `brawl_solo` 目录运行，使用 Python 3.10+。正式状态、传输、编译及裁判应分开部署。需要批准的赛务规则见 [CONDITIONS.md](CONDITIONS.md)。
 
@@ -11,7 +11,29 @@
 - 正式计分仅用 M04–M06。10 席、每图 6 个种子的基准为 32,400 局。种子数量可配置，依实测决定。所有组合共用各图种子，公开图演练另建事件与数据库。
 - 如各设备性能差距明显，可在隔离网络部署同规格 VM 执行远程编译、同规格公开陪练。仅挂载公开 SDK、公开地图和公开陪练，加装单席认证、1 并发、统一配额和超时，每次只暴露该席作业。正式裁判网段、文件、数据库和密钥应完全与之隔离。当前工具提供离线正式编译作业、本地公开练习和与该部署方式兼容的资产，统一在线练习服务需要另外部署。
 
+### CPU 核心与容量确认
+
+在预定主办机分别对每种并发校准，每路使用两个独立的同类物理核。在相同核心和采样数上重做一轮，添加 `--repeat-of 第一轮.json`。将两次独立测量均通过的第二轮文件传给冻结入口。具体核心随机器拓扑选择。每对选手的完整换边组轮流进入各槽，两腿在同槽交换硬件分配。
+
+公开工程压测命令为 `python -B -m tools.capacity_suite 校准.json 新输出目录 --workers 1`。增加并发时使用对应的四核或更多核校准档。校准失败时可用 `--measurement-only` 记录吞吐与故障，正式评测保持关闭。用公开模板、固定计算量与慢回复分档估时，再单列重算、回放复验和事故预留。[实测与容量预算](reports/cpu-capacity/REPORT.md)
+
+### 公开图原生演练
+
+公开图原生演练在已加载固定 MSVC x64 工具链的终端运行。选择全新的私有输出目录，使用同机、同核、同并发连续两轮通过的校准档。两个工程席通过模拟传输交卷，随后由真实 Windows AppContainer 裁判运行。发布件标明 `public-rehearsal`，可用私有运行库独立复验所有动作、CPU 读数与积分。
+
+```powershell
+./tools/observe_calibration.ps1 -Output X:/private/observed-single -Cpu 12,14
+python -B rehearse_event.py X:/private/native-run --calibration X:/private/observed-single/b.json --workers 1
+python -B -m integration.verify_native_rehearsal X:/private/native-run
+```
+
+核心编号以本机拓扑为准。旁路采样会增加系统负载，使用记录时同时注明采样条件。新冻结的原生赛程将执行方式与校准指纹绑定到赛事承诺。私有 SQLite 在每席 `resources.meter_trace` 中留存通过管道协议基本检查的逐次回复，首条为初始化，后续每条为累计进程周期与自本轮统一起点至读到回复的微秒数。退出时另记最终累计周期，超长、未按时到达等故障通过故障记录及尾段计量追踪。分发回放和公开积分使用摘要。[主办机复测与演练记录](reports/native-rehearsal/REPORT.md)
+
 ## 登记、发包与冻结
+
+单路连续负载和事故恢复可在公开图上复验。命令 `./tools/observe_calibration.ps1 -Output X:/private/sustain -Cpu 12,14 -CapacityCalibration X:/private/calibration-b.json -Matches 120` 会保存受测核、SMT 兄弟、校准档对应的固定高负载对局及原始私有库。请按本机已校准核号填写。用 `python -B -m tools.summarize_sustain X:/private/sustain X:/private/summary.json` 复算原始周期并查看逐段吞吐和两席管道时差。厂商或系统温度接口拒绝访问时记录缺项。
+
+对已完成的公开原生演练运行 `python -B -m integration.verify_incident_retake X:/private/native-run X:/private/new-drill`，可在独立的结果库验证协调器退出、模拟唤醒、拒绝发布及整组重赛。原生运行库里暂存的在途登记须结合协调器的写锁解读，评测进行中请等待写锁释放。布置正式赛事时保留赛前承诺的独立副本和发布命令返回的 `inventory_sha256`。用 `python -B -m event_admin verify-publication RELEASE PRE_EVENT_COMMITMENT --inventory-sha256 RECEIPT` 检查文件清单、赛程身份、积分及 CSV；两份外部凭据均来自主办的独立记录。
 
 每席配置一个单独的可信执行端。下列 JSON 模板需要填写。正式 `map_history` 每张应填布局 SHA-256 和可复核的证据，`toolchain` 填实际安装信息。
 
@@ -72,7 +94,7 @@ python -B -m event_admin forfeit X:/private/phase1 entry-01 --reason "执裁编�
 python -B -m event_admin evaluate X:/private/phase1
 ```
 
-每个席位须已收妥并核验重新编译产物，或有终局裁决。正式一律用现有 Windows AppContainer 裁判和冻结的校准、资源及并发。数据库身份包含赛事承诺、规则、赛程、程序、构建来源和运行配置。中断后用同一命令续跑。重赛使用 `retake.py ROOT/schedule.json.gz ROOT/results.sqlite NEW.sqlite MATCH_ID --reason "裁决"`，随后 `evaluate ROOT --db NEW.sqlite`。结果完整并审核后才生成发布目录。
+每个席位须已收妥并核验重新编译产物，或有终局裁决。正式一律用现有 Windows AppContainer 裁判和冻结的校准、资源及并发。数据库身份包含赛事承诺、规则、赛程、程序、构建来源和运行配置。在对局间正常停批后，可用同一命令续跑。若有未结算的在途登记，主办先核对事故记录，按整组换边裁决并在新库重赛。重赛使用 `retake.py ROOT/schedule.json.gz ROOT/results.sqlite NEW.sqlite MATCH_ID --reason "裁决"`，随后 `evaluate ROOT --db NEW.sqlite`。结果完整并审核后才生成发布目录。
 
 ## 赛后复核
 

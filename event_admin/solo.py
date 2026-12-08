@@ -2,6 +2,22 @@
 from hashlib import sha256
 from itertools import combinations, product
 from random import Random
+import re
+
+
+def referee_profile(rehearsal, calibration_sha256):
+    """Bind the backend and CPU admission level to the frozen Solo schedule."""
+    from isolated import EXECUTION
+    if type(rehearsal) is not bool:
+        raise ValueError("explicit rehearsal status required")
+    if calibration_sha256 is None:
+        if not rehearsal:
+            raise ValueError("formal schedule requires a calibrated Windows judge")
+        return dict(execution="trusted-local", admission="trusted-rehearsal", calibration_sha256=None)
+    if not isinstance(calibration_sha256, str) or not re.fullmatch("[a-f0-9]{64}", calibration_sha256):
+        raise ValueError("invalid judge calibration digest")
+    return dict(execution=EXECUTION, admission="public-rehearsal" if rehearsal else "formal-repeat",
+                calibration_sha256=calibration_sha256)
 
 
 def map_seeds(map_ids, count, key):
