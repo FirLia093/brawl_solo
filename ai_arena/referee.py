@@ -95,14 +95,22 @@ def _identity(registered: RegisteredGame) -> dict:
             "engine_sha256": registered.fingerprint}
 
 
-def _exchange(seats, messages, sessions, budget_ms):
-    started = perf_counter()
-    deadline = started + budget_ms / 1000
-    for seat in seats:
+def first_request_seat(setup, tick=0):
+    spawns = (setup or {}).get("spawn_indices")
+    if spawns in ([0, 1], [1, 0]):
+        return spawns.index(0) ^ (tick % 2)
+    return 0
+
+
+def _exchange(seats, messages, sessions, budget_ms, first=0):
+    starts = {}
+    # Dispatch both requests before waiting. Preserve adapter order when applying replies.
+    for seat in sorted(seats, key=lambda seat: seat != first):
+        starts[seat] = perf_counter()
         sessions[seat].send(messages[seat])
     for seat in seats:
         try:
-            yield seat, sessions[seat].receive(started, deadline)
+            yield seat, sessions[seat].receive(starts[seat], starts[seat] + budget_ms / 1000)
         except BotFault as fault:
             yield seat, fault
 
@@ -169,7 +177,8 @@ def play(job: Match, record: bool = False, *, session_factory=None, execution="t
             available.add(seat)
         measured("seat_startup")
 
-        for seat, reply in _exchange(sorted(available), initial_messages, sessions, job.limits.init_ms):
+        first = first_request_seat(job.setup)
+        for seat, reply in _exchange(sorted(available), initial_messages, sessions, job.limits.init_ms, first):
             if isinstance(reply, BotFault):
                 fault(seat, None, reply.code)
             elif reply != "READY":
@@ -191,7 +200,7 @@ def play(job: Match, record: bool = False, *, session_factory=None, execution="t
             messages = {seat: turn_message(tick, obs) for seat, obs in observations.items()}
             measured("observation_json")
             actions = {}
-            for seat, reply in _exchange(live, messages, sessions, job.limits.step_ms):
+            for seat, reply in _exchange(live, messages, sessions, job.limits.step_ms, first_request_seat(job.setup, tick)):
                 if isinstance(reply, BotFault):
                     if reply.code == "cpu_timeout" and hasattr(reply, "reply"):
                         try:

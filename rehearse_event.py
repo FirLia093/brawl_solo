@@ -173,7 +173,7 @@ def simulate(run, calibration=None, workers=None):
     full = {f"seat-{i}": str(i) for i in range(10)}
     maps = [f"solo_m{i:02d}" for i in range(4, 7)]
     rows = draw_solo(full, maps, 6, "coverage-check")
-    pairs = audit_solo(dict(key="coverage-check", version=4, roster=full, maps=maps, variants=6, rows=rows))
+    pairs = audit_solo(dict(key="coverage-check", version=5, roster=full, maps=maps, variants=6, rows=rows))
     assert len(rows) == 32400 and len(pairs) == 16200
     with control.state_at(host) as s:
         records = s["audit"]

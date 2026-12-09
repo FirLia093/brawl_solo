@@ -122,7 +122,7 @@ def freeze_event(root, config_path, calibration=None):
             starts = {tuple(seeded_spawns(rows_m, walls, MAPS[m]["spawns"], seed)[0]) for seed in seeds}
             if len(starts) != initial:
                 raise ValueError("duplicate physical starts in seed pool")
-        doc = dict(version=4, rehearsal=state["rehearsal"], profile="solo", event=state["id"], roster=roster, key=key, rows=rows,
+        doc = dict(version=5, rehearsal=state["rehearsal"], profile="solo", event=state["id"], roster=roster, key=key, rows=rows,
                    maps={m: {"category": MAPS[m]["category"], "layout_sha256": layout_hash(MAPS[m])}
                          for m in map_ids}, variants=initial,
                    rules=league.registered_game().fingerprint, host=league.host_fingerprints(), referee=referee)
@@ -142,6 +142,7 @@ def freeze_event(root, config_path, calibration=None):
         manifest = dict(version=1, event=state["id"], sealed_utc=utc(time()), rehearsal=state["rehearsal"],
                       schedule_sha256=digest(schedule), files=hashes, config=cfg, referee=referee,
                         scoring="solo-paired-2-1-0-v1", resources=dict(init_wall_ms=2000, step_wall_ms=250,
+                        wall_origin="per-seat-write-start", dispatch_order="physical-spawn-alternating-v1",
                         init_cpu_ms=INIT_CPU_MS, step_cpu_ms=STEP_CPU_MS, cpu_timeout_count=FORMAL_TIMEOUT_LIMIT, hard_step_ms=HARD_STEP_MS,
                         game_excess_ms=GAME_EXCESS_MS, memory_mib=MEMORY_MIB, seat_processes=1, seat_cpus=1))
         commitment = digest(encode(manifest))

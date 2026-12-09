@@ -52,7 +52,58 @@ def match_id(value: str) -> str:
     return value
 
 
-def publish_replay(path: Path, value: dict) -> None:
+def shareable_result(result, *, replay=False):
+    """Project a raw Solo ruling onto the published schema without mutating the ledger."""
+    fields = ("match_id", "map", "seed", "engine_sha256", "steps", "ruling")
+    if replay:
+        fields += ("game", "rules_version", "adapter_version", "platform_version",
+                   "wire_version", "result_version", "execution")
+    public = {k: result[k] for k in fields if k in result}
+    if "setup" in result:
+        setup = result["setup"]
+        public["setup"] = (None if setup is None else
+                           {k: setup[k] for k in ("hero", "kit", "spawn_indices") if k in setup})
+    if replay and "wall_limits_ms" in result:
+        public["wall_limits_ms"] = {k: result["wall_limits_ms"][k] for k in ("init_ms", "step_ms")}
+    if replay and "resource_policy" in result:
+        keys = ("cpu_step_ms", "cpu_init_ms", "memory_mib", "hard_step_ms", "game_excess_ms",
+                "timeout_limit", "accounting")
+        public["resource_policy"] = {k: result["resource_policy"][k] for k in keys if k in result["resource_policy"]}
+    public["players"] = []
+    resources = ("init_cpu_ms", "cpu_samples", "cpu_mean_ms", "cpu_p95_ms", "cpu_p99_ms", "cpu_max_ms",
+                 "cpu_timeouts", "cpu_excess_ms", "cpu_termination", "tail_cpu_ms", "process_cpu_ms",
+                 "peak_commit_bytes", "wall_timeout_cpu_ms", "illegal_actions")
+    for player in result["players"]:
+        entry = {k: player[k] for k in ("id", "seat", "kind", "sha256", "score", "rank", "forfeited",
+                                        "competition_score", "competition_rank") if k in player}
+        entry["faults"] = [{k: f[k] for k in ("code", "terminal", "tick") if k in f} for f in player["faults"]]
+        if "resources" in player:
+            entry["resources"] = {k: player["resources"][k] for k in resources if k in player["resources"]}
+        public["players"].append(entry)
+    return public
+
+
+def guard_private_replay(map_id, path, private):
+    root = Path(__file__).resolve().parents[1]
+    if map_id in ("solo_m01", "solo_m02", "solo_m03"):
+        return
+    # Only the shipped legacy public inventories identify shareable archival maps.
+    family = map_id.split("_", 1)[0]
+    if family in ("practice", "league"):
+        inventory = root / "maps" / (family + ".json")
+        if inventory.is_file() and map_id in read_document(inventory):
+            return
+    if not private:
+        raise ValueError("only public maps can be exported without --private")
+    if path.resolve().is_relative_to(root):
+        raise ValueError("private replay requires a destination outside the Git checkout")
+
+
+def publish_replay(path: Path, value: dict, *, private=False) -> None:
+    if "replay_version" in value and value["result"].get("game") == "brawl_solo":
+        result = value["result"]
+        guard_private_replay(result["map"], path, private)
+        value = value | {"result": shareable_result(result, replay=True)}
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=path.parent, delete=False) as file:
         temporary = Path(file.name)

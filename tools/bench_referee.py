@@ -23,14 +23,14 @@ from ai_arena.data import read_document
 from ai_arena.referee import verify_replay
 
 
-def benchmark_rows(seats, games, maps):
+def benchmark_rows(seats, games, maps, *, version=5):
     names = tuple(str(i) for i in range(seats))
     if seats == 2:
         if games % 2:
             raise ValueError("Solo benchmarks require complete mirrored pairs")
         pool = maps or ["solo_m01"]
         seeds = ceil(games / (40 * len(pool)))
-        draw = draw_solo(names, pool, seeds, "public-capacity-v1")
+        draw = draw_solo(names, pool, seeds, "public-capacity-v1", version=version)
         groups = defaultdict(deque)
         for first, second in zip(draw[::2], draw[1::2]):
             key = first["map"], first["setup"]["hero"], first["setup"]["kit"]
@@ -129,7 +129,7 @@ def run(output, artifact, slots, executor, seats, games, maps=None, *, opponent=
             cpu_terminations_by_core[resource["logical_cpu"]][resource["cpu_termination"]] += 1
     ticks = sum(result["steps"] for result in results)
     return stats | dict(
-        executor=executor, workers=len(slots), seats=seats, matches=games, ticks=ticks, clock_anchor=clock_anchor,
+        schedule_version=5 if seats == 2 else None, executor=executor, workers=len(slots), seats=seats, matches=games, ticks=ticks, clock_anchor=clock_anchor,
         matches_per_second=games / stats["wall_seconds"], ticks_per_second=ticks / stats["wall_seconds"],
         replay_verifications=len(rows) if verify_all else 1, replay_verification_seconds=verification_seconds,
         representative_replay_verify_and_export_seconds=export, summed_match_phase_seconds=dict(phases), faults=dict(faults),

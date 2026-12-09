@@ -46,6 +46,8 @@ class PipeBot:
     def __init__(self, process):
         self.stdout = queue.Queue(maxsize=2)
         self.stdin = queue.Queue(maxsize=1)
+        self.offered = queue.Queue(maxsize=1)
+        self.writer_closed = threading.Event()
         self.overflow = threading.Event()
         self.stderr_tail = b""
         self.process = process
@@ -65,14 +67,18 @@ class PipeBot:
         trace = getattr(self, "transport_trace", None)
         try:
             while (message := self.stdin.get()) is not None:
+                start = time.perf_counter()
+                self.offered.put_nowait(start)
                 if trace is not None:
-                    trace["write_start"].append(time.perf_counter())
+                    trace["write_start"].append(start)
                 stream.write(message)
                 stream.flush()
                 if trace is not None:
                     trace["flushed"].append(time.perf_counter())
         except (OSError, ValueError):
             pass
+        finally:
+            self.writer_closed.set()
 
     def _read(self):
         stream = self.process.stdout
@@ -124,6 +130,18 @@ class PipeBot:
         self.stdin.put_nowait(data)
 
     def receive(self, started: float, deadline: float) -> str:
+        budget = deadline - started
+        try:
+            started = self.offered.get(timeout=max(0, deadline - time.perf_counter()))
+        except queue.Empty:
+            if self.read_error is not None:
+                raise self.read_error
+            if self.writer_closed.is_set() or self.process.poll() is not None:
+                raise self.exited_fault()
+            raise RuntimeError("referee did not dispatch the request within the host deadline") from None
+        if started > deadline:
+            raise RuntimeError("referee dispatched the request after the host deadline")
+        deadline = started + budget
         try:
             arrival, line, sample = self.stdout.get(timeout=max(0, deadline - time.perf_counter()))
         except queue.Empty:
