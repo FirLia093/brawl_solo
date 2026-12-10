@@ -22,7 +22,7 @@ def materials(kit, calibration=None):
     from engine.maps import MAP_FILES
 
     if (ROOT / "CONDITIONS.md").is_file():
-        direct = ["CONDITIONS.md", "RULES.md", "RESOURCE_LIMITS.md", "assets/heroes/catalog.json",
+        direct = ["RELEASE.json", "CONDITIONS.md", "RULES.md", "RESOURCE_LIMITS.md", "assets/heroes/catalog.json",
                   "adapter.py", "engine/__init__.py", "engine/game.py", "engine/combat.py", "engine/geometry.py", "engine/rules.py", "engine/maps.py",
                   "package.py", "practice.py", "clock.py", "player_kit/prompt.md"]
     else:
@@ -73,6 +73,9 @@ def freeze_event(root, config_path, calibration=None):
             raise ValueError("organizer confirmation is required")
         formal = not state["rehearsal"]
         if formal:
+            release = read(ROOT / "RELEASE.json")
+            if initial != release["official_seeds_per_map"]:
+                raise ValueError("formal seed count differs from the published edition")
             from .readiness import require_approved_release
             require_approved_release()
             from .compile import validate_profile
@@ -86,7 +89,7 @@ def freeze_event(root, config_path, calibration=None):
             terrains = [digest("\n".join(MAPS[m]["rows"]).encode()) for m in ids]
             if retired.intersection(terrains) or len(set(terrains)) != len(ids):
                 raise ValueError("published or repeated layout cannot be used for blind evaluation")
-            if cfg.get("practice_edition") != read(ROOT / "RELEASE.json")["edition"]:
+            if cfg.get("practice_edition") != release["edition"]:
                 raise ValueError("approve all practice binaries for this exact edition")
             for map_id, item in cfg["map_history"].items():
                 if (item["status"] not in ("public", "private-verified")

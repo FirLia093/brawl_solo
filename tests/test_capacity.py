@@ -14,10 +14,15 @@ from tools.bench_referee import benchmark_rows
 
 class CapacityTests(unittest.TestCase):
     def test_all_formal_blocks_have_equal_core_exposure(self):
+        for seeds in (4, 6):
+            with self.subTest(seeds=seeds):
+                self.check_core_exposure(seeds)
+
+    def check_core_exposure(self, seeds):
         roster = [str(i) for i in range(10)]
-        rows = draw_solo(roster, ["solo_m04", "solo_m05", "solo_m06"], 6, "audit")
+        rows = draw_solo(roster, ["solo_m04", "solo_m05", "solo_m06"], seeds, "audit")
         assignments = list(slot_assignments(rows, 2))
-        self.assertEqual(len(assignments), 32400)
+        self.assertEqual(len(assignments), 5400 * seeds)
         from ai_arena.referee import first_request_seat
         exposure = {name: [0]*4 for name in roster}
         asked_first = dict.fromkeys(roster, 0)
@@ -39,8 +44,8 @@ class CapacityTests(unittest.TestCase):
                 self.assertNotEqual(x, y)
                 exposure[name][x] += 1
                 exposure[name][y] += 1
-        self.assertEqual(set(asked_first.values()), {3240})
-        self.assertTrue(all(v == [1620]*4 for v in exposure.values()))
+        self.assertEqual(set(asked_first.values()), {540 * seeds})
+        self.assertTrue(all(v == [270 * seeds]*4 for v in exposure.values()))
 
     def test_bench_has_complete_same_map_pairs(self):
         maps = ["solo_m01", "solo_m02", "solo_m03"]

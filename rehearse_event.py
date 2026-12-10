@@ -172,9 +172,10 @@ def simulate(run, calibration=None, workers=None):
     assert read(release / "results.json") == report
     full = {f"seat-{i}": str(i) for i in range(10)}
     maps = [f"solo_m{i:02d}" for i in range(4, 7)]
-    rows = draw_solo(full, maps, 6, "coverage-check")
-    pairs = audit_solo(dict(key="coverage-check", version=5, roster=full, maps=maps, variants=6, rows=rows))
-    assert len(rows) == 32400 and len(pairs) == 16200
+    seed_count = read(ROOT / "RELEASE.json")["official_seeds_per_map"]
+    rows = draw_solo(full, maps, seed_count, "coverage-check")
+    pairs = audit_solo(dict(key="coverage-check", version=5, roster=full, maps=maps, variants=seed_count, rows=rows))
+    assert len(pairs) == 45 * len(maps) * seed_count * 5 * 4 and len(rows) == 2 * len(pairs)
     with control.state_at(host) as s:
         records = s["audit"]
     evidence = dict(transport="two separate seat processes with per-seat file relay; deliberate demo-b exchange outage",

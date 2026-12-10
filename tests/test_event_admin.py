@@ -13,6 +13,28 @@ from event_admin.solo import audit_solo, draw_solo, referee_profile
 
 
 class OrganizerTests(unittest.TestCase):
+    def test_formal_confirmation_uses_published_seed_count(self):
+        from contextlib import nullcontext
+        from event_admin.common import read, write
+        from event_admin.freeze import ROOT, freeze_event
+
+        cfg = read(ROOT / "host/event-confirmation.example.json")
+        self.assertEqual(read(ROOT / "RELEASE.json")["official_seeds_per_map"], 4)
+        self.assertEqual((cfg["initial_states"], cfg["games"]), (4, 480))
+        state = dict(members={seat: {"name": name} for seat, name in cfg["roster"].items()},
+                     duration=cfg["development_seconds"], rehearsal=False)
+        maps = {k: {"spawns": [0, 1]} for k in cfg["maps"]}
+        with TemporaryDirectory() as tmp, patch("engine.maps.MAPS", maps), \
+                patch("event_admin.freeze.state_at", return_value=nullcontext(state)):
+            root = Path(tmp)
+            config = root / "confirmation.json"
+            write(config, cfg | {"initial_states": 6, "games": 720})
+            with self.assertRaisesRegex(ValueError, "formal seed count"):
+                freeze_event(root, config)
+            write(config, cfg)
+            with self.assertRaisesRegex(ValueError, "等待正式陪练"):
+                freeze_event(root, config)
+
     def test_native_rehearsal_admission_is_bound_to_event_role(self):
         calibration = "a" * 64
         with self.assertRaisesRegex(ValueError, "requires a calibrated"):
