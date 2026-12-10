@@ -1,0 +1,44 @@
+{
+  "schedule_version": 5,
+  "matches": 120,
+  "wall_seconds": 592.4796184999868,
+  "db_write_seconds": 0.9605033991392702,
+  "ticks": 120520,
+  "private_meter_replies": 241280,
+  "core_pairs_checked": 60,
+  "runtime_core_counts": {
+    "0": {
+      "14": 60,
+      "12": 60
+    },
+    "1": {
+      "12": 60,
+      "14": 60
+    }
+  },
+  "map_counts": {
+    "solo_m01": 40,
+    "solo_m02": 40,
+    "solo_m03": 40
+  },
+  "faults": {},
+  "terminations": {},
+  "cpu_timeouts": 0,
+  "wall_s_percentiles": {
+    "50": 5.2426209999248385,
+    "95": 5.5323866999242455,
+    "99": 5.66752879996784,
+    "100": 5.919498499948531
+  },
+  "replay_verifications": 1,
+  "bot_mean_step_ms": 3.104690451751395,
+  "bot_peak_commit_bytes": 593920,
+  "database_sha256": "51fa8707185e87401b01d6f0ddeab9943582cdb9c0aac0d0ad76b3ed7fa3c9ca",
+  "profile": "long-medium",
+  "calibration_sha256": "1caf8d61ac4eddd9e833b0430e1c1bc0df016e6e4f60fced36a691398dcaa66f",
+  "ten_entrant_wall_hours": {
+    "2": 14.81199046249967,
+    "4": 29.62398092499934,
+    "6": 44.43597138749901
+  }
+}

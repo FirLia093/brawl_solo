@@ -55,4 +55,4 @@ if __name__ == "__main__":
         dict(seeds=n, all_three=standings(counted_maps, n),
              leave_one_map_out={m:standings([x for x in counted_maps if x != m], n) for m in counted_maps})
         for n in (2, 4, 6)]
-    a.output.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
+    a.output.write_bytes((json.dumps(report, ensure_ascii=False, indent=2) + "\n").encode("utf8"))
