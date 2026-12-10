@@ -2,7 +2,6 @@
 import argparse
 from collections import Counter
 from contextlib import closing
-from copy import deepcopy
 import gzip
 import json
 from pathlib import Path
@@ -12,7 +11,7 @@ from types import SimpleNamespace
 
 import league
 from ai_arena.data import read_document
-from ai_arena.referee import verify_replay
+from ai_arena.referee import first_request_seat, verify_replay
 from event_admin import results
 from event_admin.common import digest, encode, read
 from event_admin.control import state_at
@@ -50,7 +49,7 @@ def verify(run):
             "private calibration file differs from freeze")
     rates = meter["cycles_per_ms"]
     faults, pairs, cpu_samples, frames = Counter(), {}, 0, 0
-    mismatches, discrepancy_count = 0, 0
+    mismatches, discrepancy_count, checked_sends = 0, 0, 0
     with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as conn, TemporaryDirectory(dir=run) as tmp:
         identity = league.identity(conn)
         require(identity["schedule"] == schedule_hash and identity["event_binding"] == binding and
@@ -70,8 +69,7 @@ def verify(run):
             for (index, row), line in zip(league.slot_assignments(schedule["rows"], len(slots)), stream, strict=True):
                 match = raw[row["id"]]
                 public = json.loads(line)
-                # public_result removes private diagnostics in place; use a copy here.
-                require(results.public_result(deepcopy(match)) == public, "raw/public ruling differs")
+                require(results.public_result(match) == public, "raw/public ruling differs")
                 expected_slot = paired_slot(row["id"], row["seats"], slots[index])
                 for player, (core, rate) in zip(match["players"], expected_slot, strict=True):
                     resource = player["resources"]
@@ -105,12 +103,19 @@ def verify(run):
                     if [(f["tick"], f["code"]) for f in player["faults"] if f["terminal"]] != expected:
                         mismatches += 1
                     faults.update(f["code"] for f in player["faults"] if f["terminal"])
+                if schedule["version"] >= 5:
+                    traces = [p["resources"]["meter_trace"]["transport_qpc_seconds"] for p in match["players"]]
+                    for step, (a,b) in enumerate(zip(traces[0]["enqueued"], traces[1]["enqueued"])):
+                        first = first_request_seat(row["setup"], max(0, step-1))
+                        require(a <= b if first == 0 else b <= a, "wire order differs from frozen mirror")
+                        checked_sends += 1
                 discrepancy_count += any(50*v != p["score"] for v,p in zip(points(match), match["players"]))
                 pairs[row["pair_id"]] = pairs.get(row["pair_id"], 0) + 1
                 league.replay(SimpleNamespace(db=db, id=row["id"], output=replay_path))
                 replay = read_document(replay_path)
                 verify_replay(replay, league.registered_game())
-                require(all("meter_trace" not in p["resources"] for p in replay["result"]["players"]),
+                require(all("meter_trace" not in p["resources"] and "stderr_tail" not in p and "metrics" not in p
+                            for p in replay["result"]["players"]),
                         "private trace in distributed replay")
                 frames += len(replay["frames"])
                 replay_path.unlink()
@@ -122,6 +127,7 @@ def verify(run):
     return dict(matches=len(raw), mirror_pairs=len(pairs), verified_replays=len(raw), replay_steps=frames,
                 metered_replies=cpu_samples, terminal_faults=dict(faults), physical_vs_competition_differences=discrepancy_count,
                 public_files=len(hashes), private_database_bytes=db.stat().st_size, independent_recompute=True,
+                checked_paired_sends=checked_sends, schedule_version=schedule["version"],
                 execution=identity["execution"], admission=schedule["referee"]["admission"],
                 public_calibration_sha256=identity["calibration_sha256"])
 

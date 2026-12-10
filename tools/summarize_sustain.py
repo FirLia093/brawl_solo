@@ -10,6 +10,7 @@ from pathlib import Path
 import sqlite3
 from statistics import mean
 
+from ai_arena.referee import first_request_seat
 from isolated import FORMAL_TIMEOUT_LIMIT, GAME_EXCESS_MS, HARD_STEP_MS, STEP_CPU_MS
 from tools.bench_referee import benchmark_rows
 
@@ -65,7 +66,7 @@ def summarize(root, calibration):
             raise ValueError("supplied calibration differs from the one used by the batch")
     rates = json.loads(calibration.read_bytes())["cycles_per_ms"]
     maps = ["solo_m01", "solo_m02", "solo_m03"]
-    rows = benchmark_rows(2, bench["matches"], maps)
+    rows = benchmark_rows(2, bench["matches"], maps, version=bench.get("schedule_version", 4))
     if (profile["profile"] != "long-heavy" or profile["bots"]["a"] != profile["bots"]["b"]
             or profile["measured_only"] or not profile["calibration_passed"] or len(rates) != 2):
         raise ValueError("expected qualified single-lane identical heavy workloads")
@@ -92,6 +93,10 @@ def summarize(root, calibration):
     by_entrant = defaultdict(Counter)
     by_seat_and_core = defaultdict(Counter)
     paired_core_ms = []
+    paired_overruns = Counter()
+    dispatch_order = Counter()
+    ruling_windows = defaultdict(list)
+    kernel_window_count = 0
     other_faults = Counter()
     terminated_core_sets = Counter()
     live_threads, matched_seats = [], 0
@@ -111,8 +116,9 @@ def summarize(root, calibration):
             if (any(game[k] != row[j] for k,j in (("match_id","id"),("map","map"),("seed","seed"),("setup","setup")))
                     or [p["id"] for p in game["players"]] != row["seats"]):
                 raise ValueError("committed match differs from its expected mirrored scenario")
-            actual = [p["resources"]["logical_cpu"] for p in game["players"]]
-            if set(map(str, actual)) != set(rates) or (i % 2 and actual != previous_pair_cores[::-1]):
+            actual = {p["id"]: p["resources"]["logical_cpu"] for p in game["players"]}
+            if (set(map(str, actual.values())) != set(rates) or
+                    (i % 2 and any(actual[name] == previous_pair_cores[name] for name in actual))):
                 raise ValueError("expected both calibrated cores and a swap for the second leg")
             previous_pair_cores = actual
             terminated = sum(any(fault["terminal"] for fault in player["faults"]) for player in game["players"])
@@ -140,6 +146,18 @@ def summarize(root, calibration):
                 by_entrant[player["id"]][reason or "no_cpu_termination"] += 1
                 by_seat_and_core[f"{seat}@{r['logical_cpu']}"][reason or "no_cpu_termination"] += 1
                 concurrent_cpu[r["logical_cpu"]] = cpu
+                kernel = trace.get("kernel_cpu_windows", [])
+                kernel_window_count += len(kernel)
+                for start, end in zip(kernel, kernel[1:]):
+                    a, ta, ka = start
+                    b, tb, kb = end
+                    if not (0 <= a < b < len(cpu) and ta <= tb and ka <= kb):
+                        raise ValueError("invalid private kernel CPU window")
+                    if cpu[b] > STEP_CPU_MS:
+                        ruling_windows["ticks"].append(b-a)
+                        ruling_windows["charged_ms"].append(sum(cpu[a+1:b+1]))
+                        ruling_windows["os_process_ms"].append(kb-ka)
+                        ruling_windows["elapsed_ms"].append((tb-ta)*1000)
                 if first is not None:
                     first_ticks.append(first)
                 if reason:
@@ -169,8 +187,14 @@ def summarize(root, calibration):
             for key in ("enqueued","write_start","flushed"):
                 timings["seat1_minus_seat0_"+key+"_us"].extend(
                     (b-a)*1e6 for a,b in zip(paired[0][key],paired[1][key]))
+            for step, (a,b) in enumerate(zip(paired[0]["enqueued"],paired[1]["enqueued"])):
+                first = first_request_seat(row["setup"], max(0, step-1))
+                label = "tied" if a == b else "expected" if int(b < a) == first else "reversed"
+                dispatch_order[label] += 1
             lower, higher = sorted(concurrent_cpu)
-            paired_core_ms.extend(b-a for a,b in zip(concurrent_cpu[lower],concurrent_cpu[higher]))
+            for a,b in zip(concurrent_cpu[lower],concurrent_cpu[higher]):
+                paired_core_ms.append(b-a)
+                paired_overruns[int(a > STEP_CPU_MS) + int(b > STEP_CPU_MS)] += 1
             terminated_core_sets[",".join(map(str,sorted(stopped_cores))) or "neither"] += 1
     if raw_count != bench["private_meter_replies"] or steps != bench["ticks"]:
         raise ValueError("summary differs from persistent database")
@@ -182,7 +206,10 @@ def summarize(root, calibration):
     projection = {}
     for seeds in (2, 4, 6):
         games = 45 * 3 * seeds * 5 * 4 * 2
+        overhead = (bench["wall_seconds"] - sum(map(sum,match_walls_by_outcome.values()))) / count
+        running = match_walls_by_outcome[0]
         projection[seeds] = dict(matches=games, wall_hours=games/count*bench["wall_seconds"]/3600,
+                                 all_controlled_hours=games*(mean(running)+overhead)/3600 if running else None,
                                  ledger_gib=games/count*db.stat().st_size/(1024**3))
     initial_plan = json.loads((root/"environment.json").read_text("utf-8-sig"))["plan"]
     final_plan = (root/"final-plan.txt").read_text("utf-8-sig").strip()
@@ -200,6 +227,9 @@ def summarize(root, calibration):
                 match_walls_by_number_terminated={k:distribution(v) for k,v in match_walls_by_outcome.items()},
                 per_core_ms={k:distribution(v) for k,v in per_core.items()}, first_overrun_tick=distribution(first_ticks),
                 cpu_terminal_tick=distribution(terminal_ticks), segments=segments,
+                schedule_version=bench.get("schedule_version", 4), paired_enqueue_order=dict(dispatch_order),
+                paired_steps_by_number_over_budget=dict(paired_overruns), os_process_clock_samples=kernel_window_count,
+                windows_ending_in_overrun={k:distribution(v) for k,v in ruling_windows.items()},
                 transport={k:distribution(v) for k,v in timings.items()},
                 absolute_flush_skew_us=distribution([abs(v) for v in skew]),
                 seat1_flushed_later=sum(v > 0 for v in skew), reply_wall_ms=distribution(seat_walls),
