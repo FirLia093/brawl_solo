@@ -41,6 +41,7 @@ def host_fingerprints():
         "legacy/analysis_scores.py",
         "legacy/diagnostics.py",
         "league.py",
+        "event_admin/fleet.py",
         "legacy/schedule.py",
     )
     hashes = {name: sha256((base / name).read_bytes()) for name in files}
@@ -236,6 +237,8 @@ def _evaluate(row, slot):
 
 def run(args):
     doc, digest = unpack(args.schedule)
+    if "distribution" in doc:
+        raise ValueError("distributed draws require a verified node ticket")
     paths = json.loads(args.players.read_text(encoding="utf-8-sig"))
     modern = doc.get("version") in (3, 4, 5)
     if set(paths) != set(doc["roster"] if modern else ROSTER):
@@ -471,22 +474,31 @@ def replay(args):
     registered = load_game("brawl_solo", ["adapter"])
     if result["engine_sha256"] != registered.fingerprint:
         raise ValueError("rules fingerprint mismatch")
+    initial, frames = verify_tape(result, record[1], capture=True)
+    publish_replay(args.output, dict(replay_version=2 if "setup" in result else 1, initial=initial, frames=frames, result=result), private=private)
+    return dict(file=str(args.output), steps=len(frames))
+
+
+def verify_tape(result, tape, *, capture=False):
+    """Re-run authoritative physics. Merge checks can omit the visualization snapshots."""
+    registered = registered_game()
     game = registered.create(result["map"], result["seed"], len(result["players"]), **({"setup": result["setup"]} if "setup" in result else {}))
-    initial = game.snapshot()
+    initial = game.snapshot() if capture else None
     frames = []
-    for tick, actions in enumerate(json.loads(zlib.decompress(record[1]))):
+    history = json.loads(zlib.decompress(tape))
+    for tick, actions in enumerate(history):
         if game.finished() or [i for i, _ in actions] != list(game.active_seats()):
             raise ValueError("unexpected action frame")
         events = game.step(dict(actions))
-        frames.append(dict(tick=tick, actions=actions, events=events, state=game.snapshot()))
+        if capture:
+            frames.append(dict(tick=tick, actions=actions, events=events, state=game.snapshot()))
     if (
         not game.finished()
-        or len(frames) != result["steps"]
+        or len(history) != result["steps"]
         or game.scores() != [p["score"] for p in result["players"]]
     ):
         raise ValueError("action tape disagrees with result")
-    publish_replay(args.output, dict(replay_version=2 if "setup" in result else 1, initial=initial, frames=frames, result=result), private=private)
-    return dict(file=str(args.output), steps=len(frames))
+    return initial, frames
 
 
 def main():

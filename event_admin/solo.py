@@ -55,6 +55,13 @@ def audit_solo(doc):
         raise ValueError("formal schedule must contain exactly three blind maps")
     if doc.get("rehearsal") is True and not set(maps) <= {"solo_m01", "solo_m02", "solo_m03"}:
         raise ValueError("rehearsal publication requires public maps")
+    if "distribution" in doc:
+        plan = doc["distribution"]
+        if (doc["version"] != 5 or not isinstance(plan, dict)
+                or set(plan) != {"version", "nodes", "workers_per_node"}
+                or not all(type(v) is int for v in plan.values()) or plan["version"] != 1
+                or not 2 <= plan["nodes"] <= len(doc["rows"]) // 2 or plan["workers_per_node"] < 1):
+            raise ValueError("invalid frozen node plan")
     seeds = map_seeds(maps, count, doc["key"])
     if len(roster) < 2 or not maps or any(len(set(pool)) != count for pool in seeds.values()):
         raise ValueError("invalid Solo schedule dimensions or repeated seed")

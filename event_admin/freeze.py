@@ -72,6 +72,7 @@ def freeze_event(root, config_path, calibration=None):
         if not cfg["confirmed_by"].strip():
             raise ValueError("organizer confirmation is required")
         formal = not state["rehearsal"]
+        distributed = "judge_nodes" in cfg
         if formal:
             release = read(ROOT / "RELEASE.json")
             if initial != release["official_seeds_per_map"]:
@@ -81,7 +82,7 @@ def freeze_event(root, config_path, calibration=None):
             from .compile import validate_profile
             validate_profile(cfg["toolchain"])
             ids = {item["id"] for item in read(ROOT / "MAP_MANIFEST.json")["maps"]}
-            if set(map_ids) != {"solo_m04", "solo_m05", "solo_m06"} or calibration is None:
+            if set(map_ids) != {"solo_m04", "solo_m05", "solo_m06"} or (calibration is None and not distributed):
                 raise ValueError("formal evaluation needs the three private map IDs and judge calibration")
             if set(cfg["map_history"]) != ids:
                 raise ValueError("provide all six map history rulings")
@@ -102,7 +103,12 @@ def freeze_event(root, config_path, calibration=None):
         elif cfg.get("toolchain") != {"kind": "msvc-rehearsal"}:
             raise ValueError("rehearsals use the fixed MSVC sample profile")
         meter_hash = None
-        if calibration is not None:
+        if distributed:
+            from .fleet import freeze_nodes
+            if calibration is not None:
+                raise ValueError("use either judge_nodes or one local calibration")
+            meter_hash = freeze_nodes(root, cfg, formal)
+        elif calibration is not None:
             meter = Calibration(calibration)
             meter.slots(2, workers, exact=True, require_repeat=True)
             meter_hash = league.sha256(league.encode(meter.document).encode())
@@ -129,6 +135,8 @@ def freeze_event(root, config_path, calibration=None):
                    maps={m: {"category": MAPS[m]["category"], "layout_sha256": layout_hash(MAPS[m])}
                          for m in map_ids}, variants=initial,
                    rules=league.registered_game().fingerprint, host=league.host_fingerprints(), referee=referee)
+        if distributed:
+            doc["distribution"] = dict(version=1, nodes=len(cfg["judge_nodes"]), workers_per_node=workers)
         audit_solo(doc)
         schedule = encode(doc)
         kit = root / "player-kit.zip"
