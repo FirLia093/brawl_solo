@@ -9,7 +9,7 @@ from time import perf_counter
 
 from ai_arena.runner import Artifact
 from build import ROOT, compile_source
-from cpu_policy import Calibration, calibration_failures, host, primary_cores
+from cpu_policy import Calibration, calibration_failures, host, valid_core_set
 from tools.bench_referee import run
 
 MAPS = ["solo_m01", "solo_m02", "solo_m03"]
@@ -61,7 +61,7 @@ def main():
     else:
         cores = [(int(k), v) for k, v in doc["cycles_per_ms"].items()]
         if (args.workers < 1 or len(cores) != 2 * args.workers or
-                any(cpu not in primary_cores(host()) for cpu, _ in cores)):
+                not valid_core_set(host(), (cpu for cpu, _ in cores))):
             cli.error("use a measured set of two distinct physical cores per worker")
         slots = [tuple(cores[i:i+2]) for i in range(0, len(cores), 2)]
     args.output.mkdir(parents=True, exist_ok=False)

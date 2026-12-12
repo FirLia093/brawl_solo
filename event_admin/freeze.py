@@ -22,7 +22,7 @@ def materials(kit, calibration=None):
     from engine.maps import MAP_FILES
 
     if (ROOT / "CONDITIONS.md").is_file():
-        direct = ["CONDITIONS.md", "RULES.md", "RESOURCE_LIMITS.md", "assets/heroes/catalog.json",
+        direct = ["RELEASE.json", "CONDITIONS.md", "RULES.md", "RESOURCE_LIMITS.md", "assets/heroes/catalog.json",
                   "adapter.py", "engine/__init__.py", "engine/game.py", "engine/combat.py", "engine/geometry.py", "engine/rules.py", "engine/maps.py",
                   "package.py", "practice.py", "clock.py", "player_kit/prompt.md"]
     else:
@@ -44,7 +44,7 @@ def materials(kit, calibration=None):
 def freeze_event(root, config_path, calibration=None):
     import league
     from isolated import INIT_CPU_MS, STEP_CPU_MS, FORMAL_TIMEOUT_LIMIT, HARD_STEP_MS, GAME_EXCESS_MS, MEMORY_MIB
-    from cpu_policy import Calibration
+    from cpu_policy import Calibration, require_current_timing
     from engine.maps import MAPS
     from .solo import audit_solo, draw_solo, referee_profile
 
@@ -72,13 +72,17 @@ def freeze_event(root, config_path, calibration=None):
         if not cfg["confirmed_by"].strip():
             raise ValueError("organizer confirmation is required")
         formal = not state["rehearsal"]
+        distributed = "judge_nodes" in cfg
         if formal:
+            release = read(ROOT / "RELEASE.json")
+            if initial != release["official_seeds_per_map"]:
+                raise ValueError("formal seed count differs from the published edition")
             from .readiness import require_approved_release
             require_approved_release()
             from .compile import validate_profile
             validate_profile(cfg["toolchain"])
             ids = {item["id"] for item in read(ROOT / "MAP_MANIFEST.json")["maps"]}
-            if set(map_ids) != {"solo_m04", "solo_m05", "solo_m06"} or calibration is None:
+            if set(map_ids) != {"solo_m04", "solo_m05", "solo_m06"} or (calibration is None and not distributed):
                 raise ValueError("formal evaluation needs the three private map IDs and judge calibration")
             if set(cfg["map_history"]) != ids:
                 raise ValueError("provide all six map history rulings")
@@ -86,7 +90,7 @@ def freeze_event(root, config_path, calibration=None):
             terrains = [digest("\n".join(MAPS[m]["rows"]).encode()) for m in ids]
             if retired.intersection(terrains) or len(set(terrains)) != len(ids):
                 raise ValueError("published or repeated layout cannot be used for blind evaluation")
-            if cfg.get("practice_edition") != read(ROOT / "RELEASE.json")["edition"]:
+            if cfg.get("practice_edition") != release["edition"]:
                 raise ValueError("approve all practice binaries for this exact edition")
             for map_id, item in cfg["map_history"].items():
                 if (item["status"] not in ("public", "private-verified")
@@ -99,8 +103,15 @@ def freeze_event(root, config_path, calibration=None):
         elif cfg.get("toolchain") != {"kind": "msvc-rehearsal"}:
             raise ValueError("rehearsals use the fixed MSVC sample profile")
         meter_hash = None
-        if calibration is not None:
+        if distributed:
+            from .fleet import freeze_nodes
+            if calibration is not None:
+                raise ValueError("use either judge_nodes or one local calibration")
+            meter_hash = freeze_nodes(root, cfg, formal)
+        elif calibration is not None:
             meter = Calibration(calibration)
+            if formal:
+                require_current_timing(meter.document)
             meter.slots(2, workers, exact=True, require_repeat=True)
             meter_hash = league.sha256(league.encode(meter.document).encode())
         referee = referee_profile(state["rehearsal"], meter_hash)
@@ -122,10 +133,12 @@ def freeze_event(root, config_path, calibration=None):
             starts = {tuple(seeded_spawns(rows_m, walls, MAPS[m]["spawns"], seed)[0]) for seed in seeds}
             if len(starts) != initial:
                 raise ValueError("duplicate physical starts in seed pool")
-        doc = dict(version=4, rehearsal=state["rehearsal"], profile="solo", event=state["id"], roster=roster, key=key, rows=rows,
+        doc = dict(version=5, rehearsal=state["rehearsal"], profile="solo", event=state["id"], roster=roster, key=key, rows=rows,
                    maps={m: {"category": MAPS[m]["category"], "layout_sha256": layout_hash(MAPS[m])}
                          for m in map_ids}, variants=initial,
                    rules=league.registered_game().fingerprint, host=league.host_fingerprints(), referee=referee)
+        if distributed:
+            doc["distribution"] = dict(version=1, nodes=len(cfg["judge_nodes"]), workers_per_node=workers)
         audit_solo(doc)
         schedule = encode(doc)
         kit = root / "player-kit.zip"
@@ -142,6 +155,7 @@ def freeze_event(root, config_path, calibration=None):
         manifest = dict(version=1, event=state["id"], sealed_utc=utc(time()), rehearsal=state["rehearsal"],
                       schedule_sha256=digest(schedule), files=hashes, config=cfg, referee=referee,
                         scoring="solo-paired-2-1-0-v1", resources=dict(init_wall_ms=2000, step_wall_ms=250,
+                        wall_origin="per-seat-write-start", dispatch_order="physical-spawn-alternating-v1",
                         init_cpu_ms=INIT_CPU_MS, step_cpu_ms=STEP_CPU_MS, cpu_timeout_count=FORMAL_TIMEOUT_LIMIT, hard_step_ms=HARD_STEP_MS,
                         game_excess_ms=GAME_EXCESS_MS, memory_mib=MEMORY_MIB, seat_processes=1, seat_cpus=1))
         commitment = digest(encode(manifest))

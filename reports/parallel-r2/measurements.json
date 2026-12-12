@@ -1,0 +1,489 @@
+{
+  "baseline": "2820d0753cab75b9c35ce263e33282a683b5520a",
+  "measurements": {
+    "old1": {
+      "matches": 120,
+      "ticks": 19688,
+      "wall_seconds": 55.273995100025786,
+      "faults": {},
+      "terminations": {},
+      "replay_verifications": 120,
+      "replay_verification_seconds": 6.77452499998617,
+      "private_meter_replies": 39616,
+      "core_pairs_checked": 60,
+      "summed_match_phase_seconds": {
+        "game_setup": 0.037363499897764996,
+        "seat_startup": 31.384254499949748,
+        "init_exchange": 0.8420188002637587,
+        "observation": 1.21635679868632,
+        "observation_json": 1.2941186984244268,
+        "pipe_and_action": 12.057395101437578,
+        "combat_engine": 2.061251002101926,
+        "telemetry_and_tape": 0.6385530990082771,
+        "engine_step": 2.7517809006094467,
+        "replay_capture": 0.009137500601354986,
+        "game_scores": 0.0011680000461637974,
+        "seat_cleanup": 3.3180528998782393,
+        "tape_encode_and_compress": 0.1437218000064604,
+        "match_total": 53.29347649979172
+      },
+      "runtime_core_counts": {
+        "0": {
+          "14": 60,
+          "12": 60
+        },
+        "1": {
+          "12": 60,
+          "14": 60
+        }
+      },
+      "workers": 1,
+      "measurement_only": false,
+      "raw_sha256": "57fef086a10d717038ff23930fca05832e81fb23481d18146540ed9a9b59bb59",
+      "projected_minutes": 165.82198530007736
+    },
+    "new1": {
+      "matches": 120,
+      "ticks": 19688,
+      "wall_seconds": 45.22602500001085,
+      "faults": {},
+      "terminations": {},
+      "replay_verifications": 120,
+      "replay_verification_seconds": 5.325278900010744,
+      "private_meter_replies": 39616,
+      "core_pairs_checked": 60,
+      "summed_match_phase_seconds": {
+        "game_setup": 0.032421899726614356,
+        "seat_startup": 25.47702879999997,
+        "init_exchange": 0.7881115000927821,
+        "observation": 1.1362459008814767,
+        "observation_json": 1.0760168024571612,
+        "pipe_and_action": 10.901009398075985,
+        "combat_engine": 1.9051046005333774,
+        "telemetry_and_tape": 0.5784128958184738,
+        "engine_step": 2.5298745987238362,
+        "replay_capture": 0.009223399800248444,
+        "game_scores": 0.001011700223898515,
+        "seat_cleanup": 1.1828613998368382,
+        "tape_encode_and_compress": 0.1365840001963079,
+        "match_total": 43.45628059981391
+      },
+      "runtime_core_counts": {
+        "0": {
+          "14": 60,
+          "12": 60
+        },
+        "1": {
+          "12": 60,
+          "14": 60
+        }
+      },
+      "workers": 1,
+      "measurement_only": false,
+      "raw_sha256": "4dd654a7575279c932092bcc5069e4bc351b5883adce1645c4dbbdb754119150",
+      "projected_minutes": 135.67807500003255
+    },
+    "new4": {
+      "matches": 120,
+      "ticks": 19688,
+      "wall_seconds": 14.903438700013794,
+      "faults": {},
+      "terminations": {},
+      "replay_verifications": 120,
+      "replay_verification_seconds": 5.539285999984713,
+      "private_meter_replies": 39616,
+      "core_pairs_checked": 60,
+      "summed_match_phase_seconds": {
+        "game_setup": 0.034278799925232306,
+        "seat_startup": 32.64542640015134,
+        "init_exchange": 0.8715979998814873,
+        "observation": 1.1870415011362638,
+        "observation_json": 1.1220446992956568,
+        "pipe_and_action": 9.593945499538677,
+        "combat_engine": 2.00486940034898,
+        "telemetry_and_tape": 0.6161305014393292,
+        "engine_step": 2.672381300275447,
+        "replay_capture": 0.00950409978395328,
+        "game_scores": 0.0011039000237360597,
+        "seat_cleanup": 1.3447617000201717,
+        "tape_encode_and_compress": 0.1288108001172077,
+        "match_total": 50.09961600002134
+      },
+      "runtime_core_counts": {
+        "0": {
+          "2": 15,
+          "0": 15,
+          "6": 15,
+          "4": 15,
+          "10": 15,
+          "8": 15,
+          "14": 15,
+          "12": 15
+        },
+        "1": {
+          "0": 15,
+          "2": 15,
+          "4": 15,
+          "6": 15,
+          "8": 15,
+          "10": 15,
+          "12": 15,
+          "14": 15
+        }
+      },
+      "workers": 4,
+      "measurement_only": true,
+      "raw_sha256": "7503952f92acec303473d43efe855fa0cc447a661e9f65632d8beead4a515bfe",
+      "projected_minutes": 44.71031610004138
+    },
+    "old4": {
+      "matches": 120,
+      "ticks": 19688,
+      "wall_seconds": 16.141021299990825,
+      "faults": {},
+      "terminations": {},
+      "replay_verifications": 120,
+      "replay_verification_seconds": 5.610160200012615,
+      "private_meter_replies": 39616,
+      "core_pairs_checked": 60,
+      "summed_match_phase_seconds": {
+        "game_setup": 0.03500319996965118,
+        "seat_startup": 35.77126079998561,
+        "init_exchange": 0.6819194001145661,
+        "observation": 1.203263299248647,
+        "observation_json": 1.2694912997831125,
+        "pipe_and_action": 10.408076699764933,
+        "combat_engine": 2.044961300707655,
+        "telemetry_and_tape": 0.6275947018584702,
+        "engine_step": 2.7258342001005076,
+        "replay_capture": 0.009513900964520872,
+        "game_scores": 0.001163399894721806,
+        "seat_cleanup": 2.8080726000480354,
+        "tape_encode_and_compress": 0.12017449992708862,
+        "match_total": 55.59252239970374
+      },
+      "runtime_core_counts": {
+        "0": {
+          "2": 15,
+          "0": 15,
+          "6": 15,
+          "4": 15,
+          "10": 15,
+          "8": 15,
+          "14": 15,
+          "12": 15
+        },
+        "1": {
+          "0": 15,
+          "2": 15,
+          "4": 15,
+          "6": 15,
+          "8": 15,
+          "10": 15,
+          "12": 15,
+          "14": 15
+        }
+      },
+      "workers": 4,
+      "measurement_only": true,
+      "raw_sha256": "1d5af6f269a37abfe33190eeec2d436113cb553395a0868cd2c6532592953e70",
+      "projected_minutes": 48.423063899972476
+    }
+  },
+  "calibrations": {
+    "single-a": {
+      "cpus": [
+        12,
+        14
+      ],
+      "samples": 24,
+      "soak_seconds": 30,
+      "failures": [
+        "isolated_windows/CPU12 10 ms",
+        "isolated_windows/CPU12 12 ms",
+        "isolated_windows/CPU14 spread",
+        "isolated_windows/CPU14 10 ms"
+      ],
+      "passed": false,
+      "raw_sha256": "6af0f8e88aa745a8190709bb5e0bb352d89436d35e33d7e9a6e7251352cd101a"
+    },
+    "single-b": {
+      "cpus": [
+        12,
+        14
+      ],
+      "samples": 24,
+      "soak_seconds": 30,
+      "failures": [
+        "isolated_windows/CPU12 spread",
+        "isolated_windows/CPU14 spread"
+      ],
+      "passed": false,
+      "raw_sha256": "8733a52b9e870f93787a7ca941a2bca1bc3a4b19e9c2a29e69c6db82259df60a",
+      "repeat_passed": false
+    },
+    "even-dual-a": {
+      "cpus": [
+        8,
+        10,
+        12,
+        14
+      ],
+      "samples": 24,
+      "soak_seconds": 30,
+      "failures": [
+        "isolated_windows/CPU8 spread",
+        "isolated_windows/CPU8 10 ms",
+        "isolated_windows/CPU8 12 ms",
+        "concurrent_measurements/CPU8 spread",
+        "concurrent_measurements/CPU8 10 ms",
+        "concurrent_measurements/CPU8 12 ms",
+        "isolated_windows/CPU10 spread",
+        "isolated_windows/CPU12 spread",
+        "concurrent_measurements/CPU14 12 ms"
+      ],
+      "passed": false,
+      "raw_sha256": "89bb90035cdad78b0ed9f683569d743631b8a41d2fd409ad6896527eed173e4d"
+    },
+    "even-dual-b": {
+      "cpus": [
+        8,
+        10,
+        12,
+        14
+      ],
+      "samples": 24,
+      "soak_seconds": 30,
+      "failures": [
+        "isolated_windows/CPU8 spread",
+        "isolated_windows/CPU8 12 ms",
+        "concurrent_measurements/CPU8 rate"
+      ],
+      "passed": false,
+      "raw_sha256": "1475caa62d336d011cad4162432ce1a5dde88058ed7fa1db884f4308733ca794",
+      "repeat_passed": false
+    },
+    "dual-a": {
+      "cpus": [
+        9,
+        11,
+        13,
+        15
+      ],
+      "samples": 24,
+      "soak_seconds": 30,
+      "failures": [
+        "concurrent_measurements/CPU9 spread",
+        "isolated_windows/CPU11 spread",
+        "isolated_windows/CPU11 10 ms",
+        "isolated_windows/CPU13 12 ms"
+      ],
+      "passed": false,
+      "raw_sha256": "9ba88ee2a17dedba11170d0086d37cbecddcf82043b65294d7223799ff6b2087"
+    },
+    "dual-b": {
+      "cpus": [
+        9,
+        11,
+        13,
+        15
+      ],
+      "samples": 24,
+      "soak_seconds": 30,
+      "failures": [
+        "isolated_windows/CPU9 spread",
+        "isolated_windows/CPU9 10 ms",
+        "isolated_windows/CPU9 12 ms",
+        "concurrent_measurements/CPU9 spread"
+      ],
+      "passed": false,
+      "raw_sha256": "d6a8ca78dad9c5fe00288812230e7cb370e76a5c85c33632bbdb25181a61c6ea",
+      "repeat_passed": false
+    },
+    "quad-a": {
+      "cpus": [
+        1,
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        15
+      ],
+      "samples": 24,
+      "soak_seconds": 30,
+      "failures": [
+        "isolated_windows/CPU1 spread",
+        "concurrent_measurements/CPU1 rate",
+        "concurrent_measurements/CPU1 10 ms",
+        "concurrent_measurements/CPU1 12 ms",
+        "concurrent_measurements/CPU3 spread",
+        "concurrent_measurements/CPU3 10 ms",
+        "concurrent_measurements/CPU3 12 ms",
+        "isolated_windows/CPU5 spread",
+        "isolated_windows/CPU7 spread",
+        "isolated_windows/CPU7 10 ms",
+        "concurrent_measurements/CPU7 rate",
+        "isolated_windows/CPU11 spread",
+        "concurrent_measurements/CPU11 12 ms",
+        "concurrent_measurements/CPU15 spread",
+        "concurrent_measurements/CPU15 12 ms"
+      ],
+      "passed": false,
+      "raw_sha256": "6dcb3e91957810a94c71a8c44dcb12e4d497d1619bcecef6bc6e24f3a3010485"
+    },
+    "quad-b": {
+      "cpus": [
+        1,
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        15
+      ],
+      "samples": 24,
+      "soak_seconds": 30,
+      "failures": [
+        "isolated_windows/CPU1 spread",
+        "isolated_windows/CPU1 10 ms",
+        "isolated_windows/CPU1 12 ms",
+        "isolated_windows/CPU3 spread",
+        "isolated_windows/CPU3 10 ms",
+        "isolated_windows/CPU5 10 ms",
+        "isolated_windows/CPU7 spread",
+        "isolated_windows/CPU7 10 ms",
+        "isolated_windows/CPU7 12 ms",
+        "isolated_windows/CPU13 12 ms"
+      ],
+      "passed": false,
+      "raw_sha256": "c59854e44864e83cd1091c67c1a44e0bb56379f4598c3149555dc1385edbe94d",
+      "repeat_passed": false
+    }
+  },
+  "physical_scores_sha256": "d1ff75d6efd8b606d855e0b43767560fba1183b383de27fa62ad2cfc01d6ad6e",
+  "binary_sha256": "2ccbf2744a6b7a5e67114685b1b819454f51532231b58608fb38332d2b23eb0d",
+  "python": "3.12.7",
+  "cpu": "Intel(R) Core(TM) i9-14900HX",
+  "windows": [
+    10,
+    0,
+    26200,
+    9974
+  ],
+  "native": {
+    "official_coverage_games": 21600,
+    "official_coverage_pairs": 10800,
+    "independent_recompute": true,
+    "publication": {
+      "inventory_sha256": "5cf05e3783f77b21256e9e890f3c6d872f031688332ed6409c6912613dc7b361",
+      "matches": 120,
+      "verified_files": 17
+    },
+    "first_batch": {
+      "added": 1,
+      "complete": 1,
+      "db_write_seconds": 0.0061892000085208565,
+      "expected": 120,
+      "wall_seconds": 0.7688343999907374
+    },
+    "final_batch": {
+      "added": 119,
+      "complete": 120,
+      "db_write_seconds": 0.5720124999061227,
+      "expected": 120,
+      "wall_seconds": 56.12412530000438
+    },
+    "raw_sha256": "a07f40250df0a0044450ff3f2d8ef09de951a02653ca5de73891edade21234fb",
+    "judge": {
+      "admission": "public-rehearsal",
+      "checked_paired_sends": 8880,
+      "execution": "windows-appcontainer",
+      "independent_recompute": true,
+      "matches": 120,
+      "metered_replies": 33504,
+      "mirror_pairs": 60,
+      "physical_vs_competition_differences": 24,
+      "private_database_bytes": 3964928,
+      "public_calibration_sha256": "1e0667f25c5adb536c0bc0a60db2ce6178dcc261fcccbf42933bd60f3f64333f",
+      "public_files": 17,
+      "replay_steps": 41944,
+      "schedule_version": 5,
+      "terminal_faults": {
+        "cpu_timeout": 24,
+        "wall_timeout": 72
+      },
+      "verified_replays": 120
+    }
+  },
+  "fleet": {
+    "official_coverage_games": 21600,
+    "official_coverage_pairs": 10800,
+    "independent_recompute": true,
+    "publication": {
+      "inventory_sha256": "a71ad7a206fa54d324cd8cded0d76d24e3fba4e44c41c126c8968b410c36638a",
+      "matches": 160,
+      "verified_files": 17
+    },
+    "first_batch": [
+      {
+        "added": 2,
+        "complete": 2,
+        "db_write_seconds": 0.011494899983517826,
+        "expected": 80,
+        "wall_seconds": 0.6871449000027496
+      },
+      {
+        "added": 2,
+        "complete": 2,
+        "db_write_seconds": 0.008616400009486824,
+        "expected": 80,
+        "wall_seconds": 0.5834302999719512
+      }
+    ],
+    "final_batch": {
+      "ledger": "aa5cc7ebc57d72669a67d390ae0ea7ab555850fb5daf39329484a2eca15841a5",
+      "matches": 160,
+      "nodes": 2
+    },
+    "raw_sha256": "4332cb9429a2670b6c391dc76eb33c6bf2ef63345d97aec6b7fad3931fe47419"
+  },
+  "long_medium": {
+    "matches": 24,
+    "ticks": 24104,
+    "wall_seconds": 26.064257799996994,
+    "faults": {
+      "cpu_timeout": 6
+    },
+    "terminations": {},
+    "private_meter_replies": 48256,
+    "core_pairs_checked": 12,
+    "physical_scores_sha256": "b11901b62827f40c0827c31811b16d2cd92c20a7192b8878df9d3e9832f97e42",
+    "workers": 4,
+    "bot_mean_step_ms": 2.7769635187153385,
+    "measurement_only": true,
+    "verified_tapes": 24,
+    "projected_hours": 6.516064449999249,
+    "bot_sha256": "d7d46a792f8451b5187010b33b49a5a5376d8b5efbaacf0452503e07e427f076",
+    "raw_sha256": "babc37109e4a59bfbdfb97775ecac5fbe6c59249baf35ca76d3f0cf944d4d70a",
+    "calibration_sha256": "c59854e44864e83cd1091c67c1a44e0bb56379f4598c3149555dc1385edbe94d"
+  },
+  "full": {
+    "scope": "full",
+    "passed": 26,
+    "full_suite_passed": true,
+    "listener_checks": 4,
+    "probe_sha256": "6392fbdf8b8de548634be2dc2bb0b073890556fbbf7616e51f37803368ae9bd2",
+    "raw_sha256": "e62895e978d5b05acbfb0a02c0674c0a3d5d909295fc4d57e943f01bf45f4faf"
+  },
+  "resources": {
+    "scope": "resources-only",
+    "passed": 17,
+    "full_suite_passed": false,
+    "listener_checks": 0,
+    "probe_sha256": "6392fbdf8b8de548634be2dc2bb0b073890556fbbf7616e51f37803368ae9bd2",
+    "raw_sha256": "1a0a7cf6f5a4d1765fc4e954c73fae07078d37b4a5dca7319c6e4329bb56c06f"
+  }
+}

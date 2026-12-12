@@ -21,3 +21,12 @@ jobs:
           for example in sdk/examples/*.cpp; do
             g++ -std=c++17 -O2 -Isdk "$example" -o /tmp/solo-example && /tmp/solo-example || exit 1
           done
+  windows-public:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -B -m unittest -v tests.test_solo_v2 tests.test_capacity tests.test_parallel tests.test_fleet tests.test_host_incidents tests.test_rules
+      - run: python -B integration/verify_release.py

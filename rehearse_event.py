@@ -27,7 +27,9 @@ def until(check, timeout=25):
     raise RuntimeError("simulation assertion timed out")
 
 
-def simulate(run, calibration=None, workers=None):
+def simulate(run, calibration=None, workers=None, nodes=1):
+    if nodes < 1 or (nodes > 1 and calibration is not None):
+        raise ValueError("use separate trusted rehearsal nodes or one calibrated native judge")
     run = run.resolve()
     run.mkdir(parents=True)
     host = run / "host"
@@ -79,6 +81,7 @@ def simulate(run, calibration=None, workers=None):
     write(confirmation, dict(confirmed_by="模拟主办方", roster=roster, development_seconds=duration,
                              initial_states=variants, maps=maps, games=len(maps)*variants*40, workers=workers,
                              toolchain={"kind": "msvc-rehearsal"},
+                             **({"judge_nodes": [None] * nodes} if nodes > 1 else {}),
                              **({"engineering_probe": "paired-faults-v2"} if calibration is not None else {})))
     frozen = freeze_event(host, confirmation, calibration)
     pre_event = run / "pre-event-commitment.json"
@@ -161,10 +164,27 @@ def simulate(run, calibration=None, workers=None):
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(build, roster))
-    initial = results.evaluate(host, limit=first_batch)
-    assert initial["complete"] == first_batch
-    evaluated = results.evaluate(host)
-    assert evaluated["complete"] == frozen["games"]
+    if nodes == 1:
+        initial = results.evaluate(host, limit=first_batch)
+        assert initial["complete"] == first_batch
+        evaluated = results.evaluate(host)
+        assert evaluated["complete"] == frozen["games"]
+    else:
+        from event_admin import fleet
+        folder = run / "nodes"
+        tasks = fleet.dispatch(host, folder)
+        parts = []
+        initial = []
+        for task in tasks:
+            i, key = str(task["node"]), task["ticket_sha256"]
+            path = run / f"node-{i}.sqlite"
+            initial.append(fleet.evaluate(folder / i, path, key, 2))
+            assert initial[-1]["complete"] == 2
+            stats = fleet.evaluate(folder / i, path, key)
+            assert stats["complete"] == task["games"]
+            parts.append((path, stats["receipt"]))
+        evaluated = fleet.merge(host, host / "results.sqlite", parts)
+        assert evaluated["matches"] == frozen["games"]
     release = run / "published"
     publication = results.publish(host, release)
     verified = results.verify_publication(release, pre_event, publication["inventory_sha256"])
@@ -172,9 +192,10 @@ def simulate(run, calibration=None, workers=None):
     assert read(release / "results.json") == report
     full = {f"seat-{i}": str(i) for i in range(10)}
     maps = [f"solo_m{i:02d}" for i in range(4, 7)]
-    rows = draw_solo(full, maps, 6, "coverage-check")
-    pairs = audit_solo(dict(key="coverage-check", version=4, roster=full, maps=maps, variants=6, rows=rows))
-    assert len(rows) == 32400 and len(pairs) == 16200
+    seed_count = read(ROOT / "RELEASE.json")["official_seeds_per_map"]
+    rows = draw_solo(full, maps, seed_count, "coverage-check")
+    pairs = audit_solo(dict(key="coverage-check", version=5, roster=full, maps=maps, variants=seed_count, rows=rows))
+    assert len(pairs) == 45 * len(maps) * seed_count * 5 * 4 and len(rows) == 2 * len(pairs)
     with control.state_at(host) as s:
         records = s["audit"]
     evidence = dict(transport="two separate seat processes with per-seat file relay; deliberate demo-b exchange outage",
@@ -193,5 +214,6 @@ if __name__ == "__main__":
     cli.add_argument("run", type=Path)
     cli.add_argument("--calibration", type=Path, help="freeze a validated Windows meter and use native seats on public maps")
     cli.add_argument("--workers", type=int, help="calibrated pairs of CPU cores")
+    cli.add_argument("--nodes", type=int, default=1, help="offline trusted rehearsal shards on this machine")
     args = cli.parse_args()
-    print(simulate(args.run, args.calibration, args.workers))
+    print(simulate(args.run, args.calibration, args.workers, args.nodes))

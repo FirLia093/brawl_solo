@@ -85,8 +85,11 @@ class Driver:
     def start(self, g):
         for h in g.history:
             h.clear()
+            # A late-game fixture starts with four explicitly unknown historical observations.
+            for tick in range(max(0, g.tick - 4), g.tick):
+                h.append(dict(tick=tick, enemies=[], shots=[], warnings=[], boxes=[], cubes=[], broken=[]))
         g.capture()
-        got = self.exchange("I", dict(rows=g.rows, boxes=[b["pos"] for b in g.boxes], people=g.people, max_steps=g.max_steps))
+        got = self.exchange("I", dict(rows=g.rows, boxes=[b["pos"] for b in g.boxes], people=g.people, tick=g.tick, max_steps=g.max_steps))
         compare(signature(g), got, "initial")
         self.matches += 1
 
@@ -269,6 +272,55 @@ def focused(d, layouts):
             assert g.finished() and g.scores() == [50, 50]
 
 
+def rule_boundaries(d):
+    for x, viewer_x, visible in ((7.999, 2.5, True), (8, 2.5, False), (8, 6, True), (9, 2.5, True)):
+        g = fresh(0, 0, layout=room(grass=True))
+        g.people[0]["pos"], g.people[1]["pos"] = (viewer_x, 4.5), (x, 4.5)
+        d.start(g)
+        for tick in range(5):
+            seen = d.observe(g, 0)
+            assert seen["tick"] == (None if tick < 4 else 0)
+            assert bool(seen["enemies"]) == (tick == 4 and visible)
+            d.step(g, [IDLE, IDLE], "grass boundary and delayed vision")
+
+    for initial_hp, expected_hp in ((900, 30), (870, 0)):
+        g = fresh(3, 1, layout=room())
+        p, q = g.people
+        p["pos"], q["pos"], p["hp"] = (5.8, 4.5), (7.2, 4.5), initial_hp
+        d.start(g)
+        d.step(g, [at("attack", q["pos"]), at("attack", p["pos"])], "begin simultaneous strikes")
+        d.step(g, [IDLE, IDLE], "same-step lifesteal and lethal damage")
+        assert p["hp"] == expected_hp and (p["death"] is None) == bool(expected_hp)
+
+    g = fresh(4, 0, layout=room(boxes=[(6.05, 4.5)]))
+    g.people[1]["pos"] = (6, 4.5)
+    d.start(g)
+    for t in range(7):
+        d.step(g, [at("attack", (6, 4.5)) if t == 0 else IDLE, IDLE], "equal crate and hero contact")
+    assert [e["type"] for e in g.events] == ["crate_hit"]
+
+    g = fresh(4, 0, layout=room())
+    g.tick = 900
+    p,q = g.people
+    p.update(hp=HEROES[4].hp*.09, energy=HEROES[4].threshold)
+    q["pos"] = g.center
+    d.start(g)
+    for t in range(5):
+        if t == 4:
+            assert g.airborne(p)
+        d.step(g, [at("super", (3.5, 4.5)) if t == 0 else IDLE, IDLE], "storm during flight")
+    assert p["death"] == 904 and p["motion"] is None and p["pos"] != (3.5,4.5)
+
+    for outside, expected in ((True, [100,0]), (False, [50,50])):
+        g = fresh(0, 0, layout=room())
+        g.tick = g.max_steps - 1
+        p,q = g.people
+        p["pos"], q["pos"], q["hp"] = (7.5,4.5), (5.499 if outside else 5.5,4.5), 1
+        d.start(g)
+        d.step(g, [IDLE, IDLE], "last tick and exact ring boundary")
+        assert g.finished() and g.scores() == expected
+
+
 def privacy(d):
     g = fresh(2, 0, layout=room(grass=True, wall=True))
     g.people[0]["energy"] = HEROES[2].threshold
@@ -327,6 +379,7 @@ def main():
     start = time.perf_counter()
     d = Driver(args.driver)
     try:
+        rule_boundaries(d)
         privacy(d)
         focused(d, layouts)
         if not args.focused_only:

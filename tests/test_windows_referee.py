@@ -6,8 +6,10 @@ from dataclasses import replace
 import json
 import os
 from pathlib import Path
+from datetime import datetime, timezone
+import platform
 import socket
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import perf_counter, sleep
 
 import arena
@@ -25,8 +27,7 @@ def exchange(seat, text, timeout=.25):
     return seat.receive(start, start + timeout)
 
 
-def check(probe, core, rate, hidden, output):
-    tested = {}
+def _run_checks(probe, core, rate, hidden, tested, resources_only):
 
     @contextmanager
     def open_seat():
@@ -63,46 +64,47 @@ def check(probe, core, rate, hidden, output):
         tested[mode] = dict(fault=expected, resources=seat.diagnostics())
         return seat
 
-    with open_seat() as (other, other_path), open_seat() as (seat, _):
-        assert (other_path / "entry.exe").is_file()
-        denial = value(seat, f"read|{other_path / 'entry.exe'}")
-        assert denial == 5, denial
-        tested["other_seat_executable"] = denial
+    if not resources_only:
+        with open_seat() as (other, other_path), open_seat() as (seat, _):
+            assert (other_path / "entry.exe").is_file()
+            denial = value(seat, f"read|{other_path / 'entry.exe'}")
+            assert denial == 5, denial
+            tested["other_seat_executable"] = denial
 
-    assert hidden.is_file()
-    measured("hidden_map", f"read|{hidden.resolve()}", lambda code: code == 5)
-    with TemporaryDirectory(prefix="brawl-organizer-canary-") as root:
-        key = Path(root) / "key.canary"
-        key.write_text("dummy secret", encoding="ascii")
-        measured("organizer_key_file", f"read|{key}", lambda code: code == 5)
-        os.environ["BRAWL_PROBE_SECRET"] = "dummy secret"
-        try:
-            measured("organizer_key_environment", "env", lambda count: count == 0)
-        finally:
-            del os.environ["BRAWL_PROBE_SECRET"]
-        shared = Path(root) / "persistent.canary"
-        measured("write_outside_profile", f"write|{shared}", lambda code: code == 5)
-        assert not shared.exists()
-
-    with socket.socket() as listener:
-        listener.bind(("0.0.0.0", 0))
-        listener.listen()
-        port = listener.getsockname()[1]
-        addresses = {"127.0.0.1"} | set(socket.gethostbyname_ex(socket.gethostname())[2])
-        for index, address in enumerate(sorted(addresses)):
-            with socket.create_connection((address, port), timeout=1):
-                listener.accept()[0].close()
-            measured(f"network_{index}", f"network|{address}:{port}", lambda code: code in (10013, 10060))
-            listener.settimeout(.05)
+        assert hidden.is_file()
+        measured("hidden_map", f"read|{hidden.resolve()}", lambda code: code == 5)
+        with TemporaryDirectory(prefix="brawl-organizer-canary-") as root:
+            key = Path(root) / "key.canary"
+            key.write_text("dummy secret", encoding="ascii")
+            measured("organizer_key_file", f"read|{key}", lambda code: code == 5)
+            os.environ["BRAWL_PROBE_SECRET"] = "dummy secret"
             try:
-                conn, _ = listener.accept()
-            except TimeoutError:
-                pass
-            else:
-                conn.close()
-                raise AssertionError("the sandbox reached the controlled TCP listener")
+                measured("organizer_key_environment", "env", lambda count: count == 0)
             finally:
-                listener.settimeout(None)
+                del os.environ["BRAWL_PROBE_SECRET"]
+            shared = Path(root) / "persistent.canary"
+            measured("write_outside_profile", f"write|{shared}", lambda code: code == 5)
+            assert not shared.exists()
+
+        with socket.socket() as listener:
+            listener.bind(("0.0.0.0", 0))
+            listener.listen()
+            port = listener.getsockname()[1]
+            addresses = {"127.0.0.1"} | set(socket.gethostbyname_ex(socket.gethostname())[2])
+            for index, address in enumerate(sorted(addresses)):
+                with socket.create_connection((address, port), timeout=1):
+                    listener.accept()[0].close()
+                measured(f"network_{index}", f"network|{address}:{port}", lambda code: code in (10013, 10060))
+                listener.settimeout(.05)
+                try:
+                    conn, _ = listener.accept()
+                except TimeoutError:
+                    pass
+                else:
+                    conn.close()
+                    raise AssertionError("the sandbox reached the controlled TCP listener")
+                finally:
+                    listener.settimeout(None)
 
     # Windows redirects LOCALAPPDATA into each lowbox profile. The marker must be removed
     # even though the fixture can write it during that seat's lifetime.
@@ -190,8 +192,31 @@ def check(probe, core, rate, hidden, output):
     assert result["players"][0]["resources"]["illegal_actions"] == 23
     tested["illegal_actions"] = 23
 
-    output.write_text(json.dumps(tested, indent=2) + "\n", encoding="utf-8")
-    print(f"Passed {len(tested)} checks")
+def check(probe, core, rate, hidden, output, *, resources_only=False):
+    """Reserve a new receipt before running. Partial or interrupted runs cannot certify a host."""
+    tested = {}
+    receipt = dict(schema=2, scope="resources-only" if resources_only else "full",
+                   status="running", full_suite_passed=False, checks=tested,
+                   started_utc=datetime.now(timezone.utc).isoformat(), platform=platform.platform(),
+                   probe_sha256=probe.digest, core=core, cycles_per_ms=rate)
+    with output.open("x", encoding="utf-8") as handle:
+        json.dump(receipt, handle)
+    try:
+        if not __debug__:
+            raise RuntimeError("Native acceptance requires Python assertions enabled")
+        _run_checks(probe, core, rate, hidden, tested, resources_only)
+    except BaseException as exc:
+        receipt.update(status="failed", error_type=type(exc).__name__, error=str(exc))
+        raise
+    else:
+        receipt.update(status="passed", full_suite_passed=not resources_only)
+    finally:
+        receipt["finished_utc"] = datetime.now(timezone.utc).isoformat()
+        with NamedTemporaryFile("w", encoding="utf-8", dir=output.parent, delete=False) as tmp:
+            json.dump(receipt, tmp, indent=2)
+            tmp.write("\n")
+        Path(tmp.name).replace(output)
+    print(f"{receipt['scope']}: passed {len(tested)} checks")
 
 
 if __name__ == "__main__":
@@ -201,5 +226,8 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--cpu", type=int, required=True)
     parser.add_argument("--rate", type=float, required=True)
+    parser.add_argument("--resources-only", action="store_true",
+                        help="Run independent resource and adjudication checks without certifying isolation")
     args = parser.parse_args()
-    check(Artifact.read(args.probe), args.cpu, args.rate, args.hidden, args.output)
+    check(Artifact.read(args.probe), args.cpu, args.rate, args.hidden, args.output,
+          resources_only=args.resources_only)

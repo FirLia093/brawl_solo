@@ -1,6 +1,8 @@
 # AI 乱斗 · 第一期镜像 Solo
 
-每席提交一份 C++17 程序，覆盖五英雄及各四种配装。Python 以 20 Hz 裁决。公开三图供开发，正式三图使用共同种子、同配置换边计分。当前为开发版本，正式陪练、生产验收和赛事冻结待完成。
+每席提交一份 C++17 程序，覆盖五英雄及各四种配装。Python 以 20 Hz 裁决。公开三图供开发，正式三图各用 4 个共同种子、同配置换边计分。当前为开发版本，正式陪练、生产验收和赛事冻结待完成。
+
+本轮交付版本为 `phase1-solo-core-2-cpu4-seeds4-r3`。下载时核对包内 `RELEASE.json` 的 edition 与[本轮验收记录](reports/cpu-clocks/REPORT.md)中的 SHA-256。开发分支合并到 main 前，从 [refactor/solo-core](https://github.com/FirLia093/brawl_solo/tree/refactor/solo-core/dist) 领取本版。
 
 | 使用者 | 材料 |
 |---|---|

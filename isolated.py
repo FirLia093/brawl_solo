@@ -91,6 +91,7 @@ class WindowsBot(PipeBot):
         self.meter_samples = [] if record_meter else None
         self.transport_trace = ({k: [] for k in ("enqueued", "write_start", "flushed", "read_and_sampled")}
                                 if record_meter else None)
+        self.cpu_windows = []
         self.core = core
         self.host_mask = host_mask
         self.read_cycles = cycles
@@ -146,7 +147,17 @@ class WindowsBot(PipeBot):
     def check_reply(self, sample, wall_ms):
         if self.meter_samples is not None:
             self.meter_samples.append([sample, round(wall_ms * 1000)])
-        self.budget.account(sample, wall_ms)
+        try:
+            self.budget.account(sample, wall_ms)
+        finally:
+            # Independent, coarse kernel CPU clock for paired short-window diagnostics.
+            # These samples never enter the ruling and are only collected in private traces.
+            if self.meter_samples is not None:
+                tick = len(self.meter_samples) - 2
+                steps = self.budget.step_samples
+                if tick % 16 == 0 or (steps and steps[-1] > STEP_CPU_MS):
+                    from windows_seat import cpu_ms
+                    self.cpu_windows.append([tick, perf_counter(), cpu_ms(self.process.handle)])
 
     def receive(self, started, deadline):
         try:
@@ -197,7 +208,7 @@ class WindowsBot(PipeBot):
         if self.meter_samples is not None:
             resources["meter_trace"] = dict(version=1, cycles_per_ms=self.budget.rate,
                                            replies=self.meter_samples, exit_cycles=self.final_cycles,
-                                           process_id=self.process.pid, transport_qpc_seconds=self.transport_trace)
+                                           process_id=self.process.pid, kernel_cpu_windows=self.cpu_windows, transport_qpc_seconds=self.transport_trace)
         return resources
 
 
@@ -243,10 +254,13 @@ def play_official(match, slot, *, record=False, timings=None, pair_leg=None, rec
 
     def session(artifact, directory, seat):
         core, rate = slot[seat]
-        return WindowsBot(artifact, directory, core, rate, host_mask=mask, record_meter=record_meter)
+        # Fresh worker threads do not inherit the judge thread's restricted CPU mask.
+        with thread_affinity(mask):
+            return WindowsBot(artifact, directory, core, rate, host_mask=mask, record_meter=record_meter)
 
     with thread_affinity(mask):
-        result, replay = play(match, record, session_factory=session, execution=EXECUTION, timings=timings)
+        result, replay = play(match, record, session_factory=session, execution=EXECUTION, timings=timings,
+                              parallel_seats=len(match.players) == 2)
     result["resource_policy"] = dict(
         cpu_step_ms=STEP_CPU_MS, cpu_init_ms=INIT_CPU_MS, memory_mib=MEMORY_MIB,
         hard_step_ms=HARD_STEP_MS, game_excess_ms=GAME_EXCESS_MS, timeout_limit=FORMAL_TIMEOUT_LIMIT, accounting="calibrated-process-cycles-v1",

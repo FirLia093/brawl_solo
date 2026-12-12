@@ -117,6 +117,7 @@ GameState start(const Json& j) {
         kits[i] = {int(p["hero"].number), int(p["gadget"].number), int(p["star"].number)};
     }
     GameState g(MapState(std::move(rows)), kits, pos, crates);
+    g.tick = int(j["tick"].number);
     g.max_steps = int(j["max_steps"].number);
     for (int i = 0; i < 2; ++i) {
         const auto& p = j["people"][i];

@@ -32,6 +32,30 @@ class Tournament(unittest.TestCase):
             report = summarize(rows, tied_results(rows), "solo")
             self.assertTrue(all(r["total"] == r["duel"] == 50 for r in report["standings"]))
 
+    def test_hidden_replay_requires_private_external_destination(self):
+        import league
+        with TemporaryDirectory() as tmp:
+            db = Path(tmp)/"ledger.sqlite"
+            with closing(connect(db)) as conn:
+                conn.execute("INSERT INTO games(id,result,tape) VALUES(?,?,?)",
+                             ("one", '{"map":"solo_m04"}', b""))
+                conn.commit()
+            args = argparse.Namespace(db=db, id="one", output=Path(tmp)/"share.json.gz")
+            with self.assertRaisesRegex(ValueError, "only public"):
+                league.replay(args)
+            args.private, args.output = True, Path(league.__file__).parent/"hidden.json.gz"
+            with self.assertRaisesRegex(ValueError, "outside"):
+                league.replay(args)
+
+    def test_archived_public_and_unknown_maps(self):
+        from ai_arena.data import guard_private_replay
+        target = Path(__file__).resolve().parent / "unused.json"
+        guard_private_replay("practice_survival_open", target, False)
+        with self.assertRaisesRegex(ValueError, "only public"):
+            guard_private_replay("practice_unknown", target, False)
+        with TemporaryDirectory() as tmp:
+            guard_private_replay("solo_m04", Path(tmp)/"unused.json", True)
+
     def test_cpu_accounting_and_forfeit(self):
         budget = CpuBudget(100, 1)
         budget.account(800, 10)
