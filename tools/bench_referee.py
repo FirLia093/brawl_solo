@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import arena
 from ai_arena.runner import Artifact
-from cpu_policy import Calibration, calibration_failures, host, primary_cores
+from cpu_policy import Calibration, calibration_failures, host, valid_core_set
 from isolated import EXECUTION, WALL_LIMITS
 from league import _run_batch, connect, registered_game, replay, slot_assignments
 from engine.rules import encode_setup
@@ -185,8 +185,9 @@ def main():
     if not args.measurement_only:
         calibration = Calibration(args.calibration)
     else:
-        rates = {i: doc["cycles_per_ms"][str(i)] for i in primary_cores(machine)
-                 if str(i) in doc["cycles_per_ms"]}
+        rates = {int(i): value for i, value in doc["cycles_per_ms"].items()}
+        if not valid_core_set(machine, rates):
+            cli.error("measurement requires one logical CPU per performance core")
     configs = args.configuration or ["thread:1:2", "thread:2:2", "process:1:2", "process:2:2", "process:4:2"]
     artifact = Artifact.read(args.bot)
     report = dict(cpu=machine["cpu"], windows=machine["windows"], python=machine["python"],

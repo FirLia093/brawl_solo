@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from contextlib import ExitStack
+from concurrent.futures import ThreadPoolExecutor, wait
+from contextlib import ExitStack, contextmanager
 from copy import deepcopy
 from dataclasses import asdict, dataclass
 from math import isfinite
@@ -115,8 +116,40 @@ def _exchange(seats, messages, sessions, budget_ms, first=0):
             yield seat, fault
 
 
+@contextmanager
+def _paired_sessions(players, factory):
+    """Start suspended native seats together. Keep each lifetime separate even on partial failure."""
+    stacks = [ExitStack() for _ in players]
+
+    def start(seat):
+        stack = stacks[seat]
+        directory = Path(stack.enter_context(TemporaryDirectory(prefix="arena-bot-")))
+        try:
+            bot = factory(players[seat].artifact, directory, seat)
+        except BotFault as failure:
+            return failure
+        stack.callback(bot.close)
+        return bot
+
+    # Register a final safety net before submitting work, including failed pool startup.
+    with ExitStack() as fallback, ThreadPoolExecutor(max_workers=2, thread_name_prefix="solo-seat") as pool:
+        for stack in stacks:
+            fallback.callback(stack.close)
+        opening = []
+        try:
+            for seat in range(len(players)):
+                opening.append(pool.submit(start, seat))
+            yield [task.result() for task in opening]
+        finally:
+            # A sibling may still be acquiring resources when the other seat fails.
+            wait(opening)
+            closing = [pool.submit(stack.close) for stack in stacks]
+            for task in closing:
+                task.result()
+
+
 def play(job: Match, record: bool = False, *, session_factory=None, execution="trusted-local",
-         timings=None) -> tuple[dict, dict | None]:
+         timings=None, parallel_seats=False) -> tuple[dict, dict | None]:
     phase = perf_counter()
     registered = job.game
     count = len(job.players)
@@ -159,22 +192,33 @@ def play(job: Match, record: bool = False, *, session_factory=None, execution="t
                 sessions[seat].stop()
 
     with ExitStack() as stack:
-        for seat, player in enumerate(job.players):
-            directory = Path(stack.enter_context(TemporaryDirectory(prefix="arena-bot-")))
-            try:
-                session = (LocalBot(player.artifact, directory) if session_factory is None else
-                           session_factory(player.artifact, directory, seat))
-            except BotFault as failure:
-                fault(seat, None, failure.code)
-                continue
-            except OSError:
-                if session_factory is not None:
-                    raise
-                fault(seat, None, "start_failed")
-                continue
-            stack.callback(session.close)
-            sessions[seat] = session
-            available.add(seat)
+        if parallel_seats:
+            if count != 2 or session_factory is None:
+                raise ValueError("paired startup requires two suspended native seats")
+            opened = stack.enter_context(_paired_sessions(job.players, session_factory))
+            for seat, session in enumerate(opened):
+                if isinstance(session, BotFault):
+                    fault(seat, None, session.code)
+                else:
+                    sessions[seat] = session
+                    available.add(seat)
+        else:
+            for seat, player in enumerate(job.players):
+                directory = Path(stack.enter_context(TemporaryDirectory(prefix="arena-bot-")))
+                try:
+                    session = (LocalBot(player.artifact, directory) if session_factory is None else
+                               session_factory(player.artifact, directory, seat))
+                except BotFault as failure:
+                    fault(seat, None, failure.code)
+                    continue
+                except OSError:
+                    if session_factory is not None:
+                        raise
+                    fault(seat, None, "start_failed")
+                    continue
+                stack.callback(session.close)
+                sessions[seat] = session
+                available.add(seat)
         measured("seat_startup")
 
         first = first_request_seat(job.setup)

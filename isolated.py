@@ -254,10 +254,13 @@ def play_official(match, slot, *, record=False, timings=None, pair_leg=None, rec
 
     def session(artifact, directory, seat):
         core, rate = slot[seat]
-        return WindowsBot(artifact, directory, core, rate, host_mask=mask, record_meter=record_meter)
+        # Fresh worker threads do not inherit the judge thread's restricted CPU mask.
+        with thread_affinity(mask):
+            return WindowsBot(artifact, directory, core, rate, host_mask=mask, record_meter=record_meter)
 
     with thread_affinity(mask):
-        result, replay = play(match, record, session_factory=session, execution=EXECUTION, timings=timings)
+        result, replay = play(match, record, session_factory=session, execution=EXECUTION, timings=timings,
+                              parallel_seats=len(match.players) == 2)
     result["resource_policy"] = dict(
         cpu_step_ms=STEP_CPU_MS, cpu_init_ms=INIT_CPU_MS, memory_mib=MEMORY_MIB,
         hard_step_ms=HARD_STEP_MS, game_excess_ms=GAME_EXCESS_MS, timeout_limit=FORMAL_TIMEOUT_LIMIT, accounting="calibrated-process-cycles-v1",

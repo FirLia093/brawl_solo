@@ -10,28 +10,35 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 
+def _invalid(constant):
+    raise ValueError(f"invalid JSON value: {constant}")
+
+
+def _finite_float(token):
+    value = float(token)
+    return value if math.isfinite(value) else _invalid(token)
+
+
+def _unique_object(pairs):
+    result = {}
+    for key, item in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+        result[key] = item
+    return result
+
+
+# Keep the strict wire format, but avoid rebuilding the codecs on every seat and tick.
+_encoder = json.JSONEncoder(ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+_decoder = json.JSONDecoder(parse_constant=_invalid, parse_float=_finite_float, object_pairs_hook=_unique_object)
+
+
 def encode(value) -> str:
-    return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    return _encoder.encode(value)
 
 
 def decode(value: str):
-    def invalid(constant):
-        raise ValueError(f"invalid JSON value: {constant}")
-
-    def finite_float(token):
-        value = float(token)
-        return value if math.isfinite(value) else invalid(token)
-
-    def unique_object(pairs):
-        result = {}
-        for key, item in pairs:
-            if key in result:
-                raise ValueError(f"duplicate JSON key: {key}")
-            result[key] = item
-        return result
-
-    return json.loads(value, parse_constant=invalid, parse_float=finite_float,
-                      object_pairs_hook=unique_object)
+    return _decoder.decode(value)
 
 
 def read_document(path: Path):

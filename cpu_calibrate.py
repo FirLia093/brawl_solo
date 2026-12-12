@@ -6,12 +6,13 @@ import ctypes as C
 from ctypes import wintypes as W
 from hashlib import sha256
 import json
+import multiprocessing
 from math import ceil
 from pathlib import Path
 from statistics import median
 from time import perf_counter_ns
 
-from cpu_policy import calibration_failures, host, primary_cores, thread_affinity
+from cpu_policy import calibration_failures, host, primary_cores, thread_affinity, valid_core_set
 from windows_seat import K, P, U64, api, check, cpu_ms, cycles
 
 thread_cycles = api(K, "QueryThreadCycleTime", W.BOOL, P, P)
@@ -36,11 +37,20 @@ def p95(samples):
     return sorted(samples)[ceil(len(samples) * .95) - 1]
 
 
-def characterize(cpu, repetitions, soak_seconds=0, meter_rate=None):
+def _set_barrier(barrier):
+    global _load_barrier
+    _load_barrier = barrier
+
+
+def characterize(cpu, repetitions, soak_seconds=0, meter_rate=None, *, synchronized=False):
     with thread_affinity(1 << cpu):
+        if synchronized:
+            _load_barrier.wait(timeout=60)
         if soak_seconds:
             burn(int(soak_seconds * 1e9))
         burn(30_000_000)
+        if synchronized:
+            _load_barrier.wait(timeout=60)
         ratios = []
         for _ in range(repetitions):
             start = cycle_thread()
@@ -53,7 +63,11 @@ def characterize(cpu, repetitions, soak_seconds=0, meter_rate=None):
                   "ratio_relative_spread": (max(ratios) - min(ratios)) / rate}
         meter_rate = rate if meter_rate is None else meter_rate
         report["windows"] = {}
+        if synchronized:
+            report["participants"] = _load_barrier.parties
         for ms in (2, 8, 10, 12, 18, 20, 22, 30):
+            if synchronized:
+                _load_barrier.wait(timeout=60)
             legacy, precise = [], []
             for _ in range(repetitions):
                 c0, t0 = cycles(P(-1)), cpu_ms(P(-1))
@@ -106,15 +120,18 @@ def main():
     machine = host()
     eligible = primary_cores(machine)
     chosen = args.cpu or eligible
-    if not chosen or len(set(chosen)) != len(chosen) or not set(chosen) <= set(eligible):
-        cli.error(f"choose distinct physical cores from {eligible}")
+    if not valid_core_set(machine, chosen):
+        cli.error(f"choose one logical CPU on each distinct performance core, e.g. {eligible}")
+    if args.output.exists():
+        cli.error("keep the original calibration and choose a new output")
     prior = None
     if args.repeat_of:
         prior = json.loads(args.repeat_of.read_bytes())
         if (args.repeat_of.resolve() == args.output.resolve() or prior.get("version") != 2
                 or prior.get("host") != machine or prior.get("samples") != args.samples
-                or set(prior.get("cycles_per_ms", {})) != set(map(str, chosen))):
-            cli.error("repeat requires a different output and matching host, physical cores and sample count")
+                or prior.get("soak_seconds") != args.soak_seconds or prior.get("load_sync") != "barrier-v1"
+                or list(prior.get("cycles_per_ms", {})) != list(map(str, chosen))):
+            cli.error("repeat requires a different output and matching host, synchronization, ordered CPUs, soak and sample count")
         prior.pop("previous_run", None)
     measured = {cpu: characterize(cpu, args.samples) for cpu in chosen}
     comparison = {}
@@ -126,8 +143,12 @@ def main():
                 lower_classes.setdefault(row["efficiency_class"], row["cpu"])
         comparison = {cpu: characterize(cpu, args.samples) for cpu in lower_classes.values()}
     # Each process runs its own pinned load outside the GIL.
-    with ProcessPoolExecutor(max_workers=len(chosen)) as pool:
-        futures = {cpu: pool.submit(characterize, cpu, args.samples, args.soak_seconds, measured[cpu]["rate"])
+    ctx = multiprocessing.get_context("spawn")
+    barrier = ctx.Barrier(len(chosen))
+    with ProcessPoolExecutor(max_workers=len(chosen), mp_context=ctx,
+                             initializer=_set_barrier, initargs=(barrier,)) as pool:
+        futures = {cpu: pool.submit(characterize, cpu, args.samples, args.soak_seconds, measured[cpu]["rate"],
+                                    synchronized=True)
                    for cpu in chosen}
         loaded = {cpu: task.result() for cpu, task in futures.items()}
     rates = {cpu: value["rate"] for cpu, value in measured.items()}
@@ -135,13 +156,14 @@ def main():
         version=2, host=machine, samples=args.samples, cycles_per_ms=rates, isolated_windows=measured,
         concurrent_measurements=loaded,
         comparison_cores=comparison,
-        soak_seconds=args.soak_seconds,
+        soak_seconds=args.soak_seconds, load_sync="barrier-v1",
     )
     policy["failures"] = calibration_failures(policy)
     policy["passed"] = not policy["failures"]
     if prior is not None:
         policy["previous_run"] = prior
-    args.output.write_text(json.dumps(policy, indent=2) + "\n", encoding="utf-8")
+    with args.output.open("x", encoding="utf-8") as output:
+        output.write(json.dumps(policy, indent=2) + "\n")
     print(json.dumps(dict(passed=policy["passed"], cpu=machine["cpu"], rates=rates)))
     return 0 if policy["passed"] else 1
 
