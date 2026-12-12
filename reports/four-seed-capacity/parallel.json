@@ -120,5 +120,71 @@
       "concurrent_measurements/CPU10 spread",
       "isolated_windows/CPU12 12 ms"
     ]
+  ],
+  "base_template": {
+    "matches": 120,
+    "workers": 1,
+    "ticks": 19688,
+    "wall_seconds": 59.59739649994299,
+    "core_pairs_checked": 60,
+    "runtime_core_counts": {
+      "0": {
+        "14": 60,
+        "12": 60
+      },
+      "1": {
+        "12": 60,
+        "14": 60
+      }
+    },
+    "faults": {},
+    "terminations": {},
+    "bot_mean_step_ms": 0.09979714777583233,
+    "private_meter_replies": 39616,
+    "physical_scores_sha256": "d1ff75d6efd8b606d855e0b43767560fba1183b383de27fa62ad2cfc01d6ad6e",
+    "replay_verifications": 120,
+    "replay_verification_seconds": 5.600576300057583,
+    "summed_match_phase_seconds": {
+      "game_setup": 0.03423220058903098,
+      "seat_startup": 33.01694879925344,
+      "init_exchange": 0.8048762006219476,
+      "observation": 1.2075009095715359,
+      "observation_json": 1.2599975917255506,
+      "pipe_and_action": 15.535533199436031,
+      "combat_engine": 1.988753097713925,
+      "telemetry_and_tape": 0.606127803795971,
+      "engine_step": 2.645411996054463,
+      "replay_capture": 0.008361203013919294,
+      "game_scores": 0.0009980996837839484,
+      "seat_cleanup": 3.0653713000938296,
+      "tape_encode_and_compress": 0.12889619963243604,
+      "match_total": 57.894673700560816
+    },
+    "bots": {
+      "a": "d91bcacb831cd6ea2e9cbce7bb34b8d63c8d6c897fef9c8654289d73139b5a5a",
+      "b": "d91bcacb831cd6ea2e9cbce7bb34b8d63c8d6c897fef9c8654289d73139b5a5a"
+    },
+    "hours_21600": 2.9798698249971496,
+    "calibration_sha256": "1caf8d61ac4eddd9e833b0430e1c1bc0df016e6e4f60fced36a691398dcaa66f"
+  },
+  "alternate_double_calibration": [
+    [
+      "isolated_windows/CPU2 spread",
+      "isolated_windows/CPU2 10 ms",
+      "isolated_windows/CPU2 12 ms",
+      "concurrent_measurements/CPU2 spread",
+      "isolated_windows/CPU4 spread",
+      "isolated_windows/CPU4 12 ms",
+      "isolated_windows/CPU14 10 ms"
+    ],
+    [
+      "isolated_windows/CPU2 spread",
+      "isolated_windows/CPU2 10 ms",
+      "isolated_windows/CPU2 12 ms",
+      "concurrent_measurements/CPU2 rate",
+      "concurrent_measurements/CPU2 10 ms",
+      "isolated_windows/CPU4 12 ms",
+      "isolated_windows/CPU12 spread"
+    ]
   ]
 }
