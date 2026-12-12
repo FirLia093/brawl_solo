@@ -68,7 +68,10 @@ class FleetTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     freeze()
             write(Path(paths[1]), b)
-            self.assertEqual(len(freeze()), 64)
+            # The previous schema still validates for rehearsals, never for new formal freezes.
+            with self.assertRaisesRegex(ValueError, "dispatch evidence"):
+                freeze()
+            self.assertEqual(len(fleet.freeze_nodes(root, dict(judge_nodes=paths, workers=1, games=40), False)), 64)
             with self.assertRaises(ValueError):
                 fleet.freeze_nodes(root, dict(judge_nodes=[None,None], workers=1, games=40), True)
 

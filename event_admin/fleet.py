@@ -8,7 +8,7 @@ import sqlite3
 
 import league
 from ai_arena.runner import Artifact
-from cpu_policy import Calibration, checked_rates, repeat_passed
+from cpu_policy import Calibration, checked_rates, repeat_passed, require_current_timing
 from isolated import EXECUTION, WALL_LIMITS, paired_slot
 from .common import database, digest, encode, read, save, write
 from .control import audit, state_at
@@ -41,7 +41,7 @@ def freeze_nodes(root, config, formal):
         if not repeat_passed(meter) or len(rates) != 2 * config["workers"]:
             raise ValueError("judge needs two passes on the exact core set")
         profile = ({k: v for k, v in host.items() if k != "machine"}, list(rates),
-                   meter["samples"], meter["soak_seconds"], meter.get("load_sync"))
+                   meter["samples"], meter["soak_seconds"], meter.get("load_sync"), meter.get("timing"))
         if hardware is not None and hardware != profile:
             raise ValueError("different judge hardware, platform or calibration conditions")
         hardware = profile
@@ -50,6 +50,9 @@ def freeze_nodes(root, config, formal):
             raise ValueError("duplicate judge machine")
         machines.add(name)
         materials.append(raw)
+    if formal:
+        for raw in materials:
+            require_current_timing(json.loads(raw))
     config["judge_nodes"] = [digest(raw) for raw in materials]
     for i, raw in enumerate(materials):
         save(_meter_path(root, i), raw)

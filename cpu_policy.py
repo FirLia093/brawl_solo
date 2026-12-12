@@ -96,6 +96,18 @@ def thread_affinity(mask):
         check(set_affinity(P(-2), previous))
 
 
+TIMING = "qpc-dispatch-v1"
+
+
+def valid_evidence(rows, n, ms):
+    return (isinstance(rows, list) and len(rows) == n and all(
+        isinstance(row, dict) and all(type(row.get(k)) is int for k in
+            ("inner_ns", "outer_ns", "cycles", "dispatch_cycles", "switches"))
+        and row["outer_ns"] >= row["inner_ns"] >= ms * 1_000_000
+        and row["cycles"] > 0 and row["dispatch_cycles"] > 0 and row["switches"] >= 0
+        for row in rows))
+
+
 def calibration_failures(doc):
     """Recompute admission from measurements; never trust the stored verdict alone."""
     failures = []
@@ -103,6 +115,9 @@ def calibration_failures(doc):
     def positive(value):
         return type(value) in (int, float) and isfinite(value) and value > 0
 
+    timed = doc.get("timing") == TIMING
+    if "timing" in doc and (not timed or doc.get("load_sync") != "barrier-v1"):
+        return ["unknown timing method"]
     samples = doc["samples"]
     if type(samples) is not int or samples < 8:
         return ["insufficient samples"]
@@ -117,6 +132,8 @@ def calibration_failures(doc):
         for mode in ("isolated_windows", "concurrent_measurements"):
             measurement = doc[mode][cpu]
             tag = f"{mode}/CPU{cpu}"
+            if not timed and ("fit" in measurement or any("evidence" in v for v in measurement["windows"].values())):
+                failures.append(tag + " missing timing method")
             if mode == "concurrent_measurements" and doc.get("load_sync"):
                 if measurement.get("participants") != len(rates):
                     failures.append(tag + " incomplete simultaneous load")
@@ -130,10 +147,21 @@ def calibration_failures(doc):
             if len(ratios) != samples or not all(map(positive, ratios)):
                 failures.append(tag + " missing fit samples")
                 continue
+            if timed:
+                fit = measurement.get("fit")
+                if not valid_evidence(fit, samples, 35) or ratios != [
+                        2_000_000 * s["cycles"] / (s["inner_ns"] + s["outer_ns"]) for s in fit]:
+                    failures.append(tag + " fit evidence")
             if fitted != median(sorted(ratios)[samples//2:]) or (max(ratios)-min(ratios))/fitted >= .12:
                 failures.append(tag + " spread")
             for target in (2, 8, 10, 12, 18, 20, 22, 30):
-                values = measurement["windows"][str(target)]["process_ms_samples"]
+                window = measurement["windows"][str(target)]
+                values = window["process_ms_samples"]
+                if timed:
+                    evidence = window.get("evidence")
+                    if (not valid_evidence(evidence, samples, target)
+                            or values != [r["cycles"] / rate for r in evidence]):
+                        failures.append(f"{tag} {target} ms evidence")
                 if len(values) != samples or any(type(v) not in (int, float) or not isfinite(v) or v < 0 for v in values):
                     failures.append(f"{tag} {target} ms missing samples")
                     continue
@@ -148,7 +176,7 @@ def repeat_passed(doc):
     prior = doc.get("previous_run")
     if not prior or prior.get("passed") is not True or doc.get("passed") is not True:
         return False
-    if any(prior.get(key) != doc.get(key) for key in ("version", "host", "samples", "soak_seconds", "load_sync")):
+    if any(prior.get(key) != doc.get(key) for key in ("version", "host", "samples", "soak_seconds", "load_sync", "timing")):
         return False
     if list(prior["cycles_per_ms"]) != list(doc["cycles_per_ms"]):
         return False
@@ -157,6 +185,12 @@ def repeat_passed(doc):
                for cpu in doc["cycles_per_ms"]):
             return False
     return not calibration_failures(prior) and not calibration_failures(doc)
+
+
+def require_current_timing(document):
+    """Old meters are for historical review and public developer rehearsals only."""
+    if document.get("timing") != TIMING or not repeat_passed(document):
+        raise ValueError("formal freeze requires two current measurements with dispatch evidence")
 
 
 def checked_rates(document, machine):

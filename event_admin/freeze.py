@@ -44,7 +44,7 @@ def materials(kit, calibration=None):
 def freeze_event(root, config_path, calibration=None):
     import league
     from isolated import INIT_CPU_MS, STEP_CPU_MS, FORMAL_TIMEOUT_LIMIT, HARD_STEP_MS, GAME_EXCESS_MS, MEMORY_MIB
-    from cpu_policy import Calibration
+    from cpu_policy import Calibration, require_current_timing
     from engine.maps import MAPS
     from .solo import audit_solo, draw_solo, referee_profile
 
@@ -110,6 +110,8 @@ def freeze_event(root, config_path, calibration=None):
             meter_hash = freeze_nodes(root, cfg, formal)
         elif calibration is not None:
             meter = Calibration(calibration)
+            if formal:
+                require_current_timing(meter.document)
             meter.slots(2, workers, exact=True, require_repeat=True)
             meter_hash = league.sha256(league.encode(meter.document).encode())
         referee = referee_profile(state["rehearsal"], meter_hash)
