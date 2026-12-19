@@ -1,10 +1,11 @@
 {
-  "edition": "phase1-solo-core-2-cpu3",
+  "edition": "phase1-solo-core-2-cpu4-seeds4-r3",
   "status": "等待正式陪练及最终冻结",
   "game_rules": "solo-2.0",
   "wire_version": 1,
   "replay_version": 2,
-  "official_schedule_version": 4,
+  "official_schedule_version": 5,
+  "official_seeds_per_map": 4,
   "official_scoring": "solo-paired-2-1-0-v1",
   "seats_per_match": 2,
   "spawn_version": 2

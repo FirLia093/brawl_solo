@@ -6,10 +6,14 @@
 python build.py player.cpp
 python match.py play player.cpp template --out sample
 python match.py replay sample/local-00000.json.gz --verify-only
-& (python build.py examples/examples/simulate_branch.cpp --path)
+& (python build.py examples/simulate_branch.cpp --path)
 ```
 
 `player.cpp` 是可提交的最小模板。`examples/simulate_branch.cpp` 是离线示例，在同一起点分别模拟等待与一次攻击，并打印两条分支的剩余生命。
+
+## 开局能知道什么
+
+Solo 的 INIT 同时给出双方实际出生点列表与自己的出生点。对手的出生位置可以由另一点确定。TURN 0、1、2、3 各自给出本步己方状态，`seen.tick` 为 null；TURN 4 才交付步 0 的外部观察。此后的敌人坐标仍取决于历史时刻的可见范围、墙和草丛。已知出生位置不能据以确定对手之后的移动。
 
 ## 输入和动作
 

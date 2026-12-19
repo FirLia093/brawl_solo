@@ -1,0 +1,644 @@
+{
+  "source_sha256": "66c6e7aedb9cfbe9022166b69205b2b144885f92d984500d5664ec54d3809f9f",
+  "seats": [
+    "navigator",
+    "tracker"
+  ],
+  "total": {
+    "games": 1440,
+    "draws": 404,
+    "double_ko": 404,
+    "both_alive_at_limit": 0,
+    "duration_seconds": 9.259027777777778,
+    "no_hits": 8,
+    "first_hit_median_s": 2.2,
+    "first_hit_samples": 1432,
+    "storm_damage_fraction": 0.014682878573865358,
+    "navigator_score_by_spawn": [
+      40.90277777777778,
+      49.09722222222222
+    ],
+    "orbit_candidates": 0
+  },
+  "maps": {
+    "solo_m01": {
+      "games": 240,
+      "draws": 81,
+      "double_ko": 81,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 7.957916666666667,
+      "no_hits": 0,
+      "first_hit_median_s": 2.05,
+      "first_hit_samples": 240,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        44.583333333333336,
+        45.0
+      ],
+      "orbit_candidates": 0
+    },
+    "solo_m02": {
+      "games": 240,
+      "draws": 103,
+      "double_ko": 103,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 9.785833333333333,
+      "no_hits": 0,
+      "first_hit_median_s": 2.85,
+      "first_hit_samples": 240,
+      "storm_damage_fraction": 0.007721226254043606,
+      "navigator_score_by_spawn": [
+        42.916666666666664,
+        50.0
+      ],
+      "orbit_candidates": 0
+    },
+    "solo_m03": {
+      "games": 240,
+      "draws": 81,
+      "double_ko": 81,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 11.20625,
+      "no_hits": 8,
+      "first_hit_median_s": 2.45,
+      "first_hit_samples": 232,
+      "storm_damage_fraction": 0.0300486062467034,
+      "navigator_score_by_spawn": [
+        46.666666666666664,
+        49.583333333333336
+      ],
+      "orbit_candidates": 0
+    },
+    "solo_m04": {
+      "games": 240,
+      "draws": 68,
+      "double_ko": 68,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 9.049791666666666,
+      "no_hits": 0,
+      "first_hit_median_s": 2.1,
+      "first_hit_samples": 240,
+      "storm_damage_fraction": 0.01995014970640726,
+      "navigator_score_by_spawn": [
+        41.25,
+        46.25
+      ],
+      "orbit_candidates": 0
+    },
+    "solo_m05": {
+      "games": 240,
+      "draws": 37,
+      "double_ko": 37,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 8.330208333333333,
+      "no_hits": 0,
+      "first_hit_median_s": 2.025,
+      "first_hit_samples": 240,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        29.583333333333332,
+        49.166666666666664
+      ],
+      "orbit_candidates": 0
+    },
+    "solo_m06": {
+      "games": 240,
+      "draws": 34,
+      "double_ko": 34,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 9.224166666666667,
+      "no_hits": 0,
+      "first_hit_median_s": 2.0,
+      "first_hit_samples": 240,
+      "storm_damage_fraction": 0.029977855265733676,
+      "navigator_score_by_spawn": [
+        40.416666666666664,
+        54.583333333333336
+      ],
+      "orbit_candidates": 0
+    }
+  },
+  "by_hero_and_kit": [
+    {
+      "hero": 0,
+      "kit": 0,
+      "games": 72,
+      "draws": 6,
+      "double_ko": 6,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 9.698611111111111,
+      "no_hits": 2,
+      "first_hit_median_s": 2.0,
+      "first_hit_samples": 70,
+      "storm_damage_fraction": 0.0249712830245218,
+      "navigator_score_by_spawn": [
+        16.666666666666668,
+        25.0
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 0,
+      "kit": 1,
+      "games": 72,
+      "draws": 4,
+      "double_ko": 4,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 10.265972222222222,
+      "no_hits": 2,
+      "first_hit_median_s": 2.0,
+      "first_hit_samples": 70,
+      "storm_damage_fraction": 0.01756645977280712,
+      "navigator_score_by_spawn": [
+        26.38888888888889,
+        12.5
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 0,
+      "kit": 2,
+      "games": 72,
+      "draws": 6,
+      "double_ko": 6,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 9.61736111111111,
+      "no_hits": 2,
+      "first_hit_median_s": 2.0,
+      "first_hit_samples": 70,
+      "storm_damage_fraction": 0.02505930702662969,
+      "navigator_score_by_spawn": [
+        25.0,
+        19.444444444444443
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 0,
+      "kit": 3,
+      "games": 72,
+      "draws": 3,
+      "double_ko": 3,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 10.663194444444445,
+      "no_hits": 2,
+      "first_hit_median_s": 2.0,
+      "first_hit_samples": 70,
+      "storm_damage_fraction": 0.01669923016548937,
+      "navigator_score_by_spawn": [
+        11.11111111111111,
+        12.5
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 1,
+      "kit": 0,
+      "games": 72,
+      "draws": 46,
+      "double_ko": 46,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 5.4875,
+      "no_hits": 0,
+      "first_hit_median_s": 2.125,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        37.5,
+        56.94444444444444
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 1,
+      "kit": 1,
+      "games": 72,
+      "draws": 39,
+      "double_ko": 39,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 5.882638888888889,
+      "no_hits": 0,
+      "first_hit_median_s": 2.125,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        34.72222222222222,
+        50.0
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 1,
+      "kit": 2,
+      "games": 72,
+      "draws": 32,
+      "double_ko": 32,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 5.279166666666667,
+      "no_hits": 0,
+      "first_hit_median_s": 2.125,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        47.22222222222222,
+        55.55555555555556
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 1,
+      "kit": 3,
+      "games": 72,
+      "draws": 26,
+      "double_ko": 26,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 5.851388888888889,
+      "no_hits": 0,
+      "first_hit_median_s": 2.125,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        43.05555555555556,
+        48.611111111111114
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 2,
+      "kit": 0,
+      "games": 72,
+      "draws": 9,
+      "double_ko": 9,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 6.731944444444444,
+      "no_hits": 0,
+      "first_hit_median_s": 2.35,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        38.888888888888886,
+        62.5
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 2,
+      "kit": 1,
+      "games": 72,
+      "draws": 7,
+      "double_ko": 7,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 7.620138888888889,
+      "no_hits": 0,
+      "first_hit_median_s": 2.35,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        70.83333333333333,
+        66.66666666666667
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 2,
+      "kit": 2,
+      "games": 72,
+      "draws": 2,
+      "double_ko": 2,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 6.659027777777778,
+      "no_hits": 0,
+      "first_hit_median_s": 2.35,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        81.94444444444444,
+        81.94444444444444
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 2,
+      "kit": 3,
+      "games": 72,
+      "draws": 3,
+      "double_ko": 3,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 7.38125,
+      "no_hits": 0,
+      "first_hit_median_s": 2.35,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        91.66666666666667,
+        79.16666666666667
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 3,
+      "kit": 0,
+      "games": 72,
+      "draws": 44,
+      "double_ko": 44,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 6.047916666666667,
+      "no_hits": 0,
+      "first_hit_median_s": 2.35,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        54.166666666666664,
+        56.94444444444444
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 3,
+      "kit": 1,
+      "games": 72,
+      "draws": 50,
+      "double_ko": 50,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 5.402083333333334,
+      "no_hits": 0,
+      "first_hit_median_s": 2.35,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        47.22222222222222,
+        58.333333333333336
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 3,
+      "kit": 2,
+      "games": 72,
+      "draws": 35,
+      "double_ko": 35,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 7.493055555555555,
+      "no_hits": 0,
+      "first_hit_median_s": 2.35,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        47.22222222222222,
+        56.94444444444444
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 3,
+      "kit": 3,
+      "games": 72,
+      "draws": 51,
+      "double_ko": 51,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 6.545833333333333,
+      "no_hits": 0,
+      "first_hit_median_s": 2.35,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.0,
+      "navigator_score_by_spawn": [
+        43.05555555555556,
+        50.0
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 4,
+      "kit": 0,
+      "games": 72,
+      "draws": 11,
+      "double_ko": 11,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 17.36111111111111,
+      "no_hits": 0,
+      "first_hit_median_s": 2.175,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.08797581041696413,
+      "navigator_score_by_spawn": [
+        29.166666666666668,
+        44.44444444444444
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 4,
+      "kit": 1,
+      "games": 72,
+      "draws": 7,
+      "double_ko": 7,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 15.82986111111111,
+      "no_hits": 0,
+      "first_hit_median_s": 2.175,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.01602556260696566,
+      "navigator_score_by_spawn": [
+        23.61111111111111,
+        47.22222222222222
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 4,
+      "kit": 2,
+      "games": 72,
+      "draws": 11,
+      "double_ko": 11,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 17.15625,
+      "no_hits": 0,
+      "first_hit_median_s": 2.175,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.07486057226438071,
+      "navigator_score_by_spawn": [
+        23.61111111111111,
+        47.22222222222222
+      ],
+      "orbit_candidates": 0
+    },
+    {
+      "hero": 4,
+      "kit": 3,
+      "games": 72,
+      "draws": 12,
+      "double_ko": 12,
+      "both_alive_at_limit": 0,
+      "duration_seconds": 18.20625,
+      "no_hits": 0,
+      "first_hit_median_s": 2.175,
+      "first_hit_samples": 72,
+      "storm_damage_fraction": 0.07465673628342613,
+      "navigator_score_by_spawn": [
+        25.0,
+        50.0
+      ],
+      "orbit_candidates": 0
+    }
+  ],
+  "paired_sensitivity": [
+    {
+      "seeds": 2,
+      "all_three": {
+        "games": 240,
+        "points": [
+          223,
+          257
+        ],
+        "ranks": [
+          2,
+          1
+        ],
+        "gap_per_game": 0.14166666666666666
+      },
+      "leave_one_map_out": {
+        "solo_m04": {
+          "games": 160,
+          "points": [
+            146,
+            174
+          ],
+          "ranks": [
+            2,
+            1
+          ],
+          "gap_per_game": 0.175
+        },
+        "solo_m05": {
+          "games": 160,
+          "points": [
+            153,
+            167
+          ],
+          "ranks": [
+            2,
+            1
+          ],
+          "gap_per_game": 0.0875
+        },
+        "solo_m06": {
+          "games": 160,
+          "points": [
+            147,
+            173
+          ],
+          "ranks": [
+            2,
+            1
+          ],
+          "gap_per_game": 0.1625
+        }
+      }
+    },
+    {
+      "seeds": 4,
+      "all_three": {
+        "games": 480,
+        "points": [
+          418,
+          542
+        ],
+        "ranks": [
+          2,
+          1
+        ],
+        "gap_per_game": 0.25833333333333336
+      },
+      "leave_one_map_out": {
+        "solo_m04": {
+          "games": 320,
+          "points": [
+            270,
+            370
+          ],
+          "ranks": [
+            2,
+            1
+          ],
+          "gap_per_game": 0.3125
+        },
+        "solo_m05": {
+          "games": 320,
+          "points": [
+            291,
+            349
+          ],
+          "ranks": [
+            2,
+            1
+          ],
+          "gap_per_game": 0.18125
+        },
+        "solo_m06": {
+          "games": 320,
+          "points": [
+            275,
+            365
+          ],
+          "ranks": [
+            2,
+            1
+          ],
+          "gap_per_game": 0.28125
+        }
+      }
+    },
+    {
+      "seeds": 6,
+      "all_three": {
+        "games": 720,
+        "points": [
+          627,
+          813
+        ],
+        "ranks": [
+          2,
+          1
+        ],
+        "gap_per_game": 0.25833333333333336
+      },
+      "leave_one_map_out": {
+        "solo_m04": {
+          "games": 480,
+          "points": [
+            417,
+            543
+          ],
+          "ranks": [
+            2,
+            1
+          ],
+          "gap_per_game": 0.2625
+        },
+        "solo_m05": {
+          "games": 480,
+          "points": [
+            438,
+            522
+          ],
+          "ranks": [
+            2,
+            1
+          ],
+          "gap_per_game": 0.175
+        },
+        "solo_m06": {
+          "games": 480,
+          "points": [
+            399,
+            561
+          ],
+          "ranks": [
+            2,
+            1
+          ],
+          "gap_per_game": 0.3375
+        }
+      }
+    }
+  ]
+}

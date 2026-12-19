@@ -1,0 +1,299 @@
+{
+  "schedule_version": 5,
+  "maps": [
+    "solo_m01",
+    "solo_m02",
+    "solo_m03"
+  ],
+  "seeds": {
+    "solo_m01": [
+      6263738504854701916,
+      8094225796898832205,
+      2626334453642030439,
+      3867245487110335103,
+      10921515517634795256,
+      16945997500493801219
+    ],
+    "solo_m02": [
+      3004517234438681539,
+      2802864681790618602,
+      4159375074898101714,
+      15293930732879630901,
+      4393737022003717358,
+      10680946558292389163
+    ],
+    "solo_m03": [
+      9946898705127382930,
+      17542591244018830413,
+      7603645227275265485,
+      2467636938005637160,
+      12213595384815038856,
+      13422060996131004992
+    ]
+  },
+  "programs": [
+    "novice",
+    "navigator",
+    "tracker"
+  ],
+  "physical_games": 2520,
+  "self_play_pairs": 180,
+  "self_play_pairs_with_different_physical_scores": 0,
+  "comparisons": [
+    {
+      "seeds": 2,
+      "all_three": {
+        "games": 720,
+        "standings": [
+          {
+            "name": "tracker",
+            "points": 714,
+            "rank": 1
+          },
+          {
+            "name": "navigator",
+            "points": 590,
+            "rank": 2
+          },
+          {
+            "name": "novice",
+            "points": 136,
+            "rank": 3
+          }
+        ]
+      },
+      "leave_one_out": {
+        "solo_m01": {
+          "games": 480,
+          "standings": [
+            {
+              "name": "tracker",
+              "points": 496,
+              "rank": 1
+            },
+            {
+              "name": "navigator",
+              "points": 384,
+              "rank": 2
+            },
+            {
+              "name": "novice",
+              "points": 80,
+              "rank": 3
+            }
+          ]
+        },
+        "solo_m02": {
+          "games": 480,
+          "standings": [
+            {
+              "name": "tracker",
+              "points": 459,
+              "rank": 1
+            },
+            {
+              "name": "navigator",
+              "points": 365,
+              "rank": 2
+            },
+            {
+              "name": "novice",
+              "points": 136,
+              "rank": 3
+            }
+          ]
+        },
+        "solo_m03": {
+          "games": 480,
+          "standings": [
+            {
+              "name": "tracker",
+              "points": 473,
+              "rank": 1
+            },
+            {
+              "name": "navigator",
+              "points": 431,
+              "rank": 2
+            },
+            {
+              "name": "novice",
+              "points": 56,
+              "rank": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "seeds": 4,
+      "all_three": {
+        "games": 1440,
+        "standings": [
+          {
+            "name": "tracker",
+            "points": 1418,
+            "rank": 1
+          },
+          {
+            "name": "navigator",
+            "points": 1223,
+            "rank": 2
+          },
+          {
+            "name": "novice",
+            "points": 239,
+            "rank": 3
+          }
+        ]
+      },
+      "leave_one_out": {
+        "solo_m01": {
+          "games": 960,
+          "standings": [
+            {
+              "name": "tracker",
+              "points": 948,
+              "rank": 1
+            },
+            {
+              "name": "navigator",
+              "points": 819,
+              "rank": 2
+            },
+            {
+              "name": "novice",
+              "points": 153,
+              "rank": 3
+            }
+          ]
+        },
+        "solo_m02": {
+          "games": 960,
+          "standings": [
+            {
+              "name": "tracker",
+              "points": 923,
+              "rank": 1
+            },
+            {
+              "name": "navigator",
+              "points": 758,
+              "rank": 2
+            },
+            {
+              "name": "novice",
+              "points": 239,
+              "rank": 3
+            }
+          ]
+        },
+        "solo_m03": {
+          "games": 960,
+          "standings": [
+            {
+              "name": "tracker",
+              "points": 965,
+              "rank": 1
+            },
+            {
+              "name": "navigator",
+              "points": 869,
+              "rank": 2
+            },
+            {
+              "name": "novice",
+              "points": 86,
+              "rank": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "seeds": 6,
+      "all_three": {
+        "games": 2160,
+        "standings": [
+          {
+            "name": "tracker",
+            "points": 2140,
+            "rank": 1
+          },
+          {
+            "name": "navigator",
+            "points": 1823,
+            "rank": 2
+          },
+          {
+            "name": "novice",
+            "points": 357,
+            "rank": 3
+          }
+        ]
+      },
+      "leave_one_out": {
+        "solo_m01": {
+          "games": 1440,
+          "standings": [
+            {
+              "name": "tracker",
+              "points": 1429,
+              "rank": 1
+            },
+            {
+              "name": "navigator",
+              "points": 1202,
+              "rank": 2
+            },
+            {
+              "name": "novice",
+              "points": 249,
+              "rank": 3
+            }
+          ]
+        },
+        "solo_m02": {
+          "games": 1440,
+          "standings": [
+            {
+              "name": "tracker",
+              "points": 1398,
+              "rank": 1
+            },
+            {
+              "name": "navigator",
+              "points": 1125,
+              "rank": 2
+            },
+            {
+              "name": "novice",
+              "points": 357,
+              "rank": 3
+            }
+          ]
+        },
+        "solo_m03": {
+          "games": 1440,
+          "standings": [
+            {
+              "name": "tracker",
+              "points": 1453,
+              "rank": 1
+            },
+            {
+              "name": "navigator",
+              "points": 1319,
+              "rank": 2
+            },
+            {
+              "name": "novice",
+              "points": 108,
+              "rank": 3
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

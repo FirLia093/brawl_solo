@@ -50,6 +50,8 @@ def evaluate(root, limit=None, db=None):
             require_approved_release()
         manifest = check(root, s)
         paths, binding = inputs(root, s, manifest)
+        if "judge_nodes" in manifest["config"]:
+            raise ValueError("distributed draws require node dispatch and merge")
         if not s.get("evaluation_started"):
             s["evaluation_started"] = True
             audit(s, "evaluation_started", commitment=s["commitment"])
@@ -74,17 +76,8 @@ def csv_table(path, rows):
 
 
 def public_result(result):
-    cpu_keys = {"init_cpu_ms", "cpu_samples", "cpu_mean_ms", "cpu_p95_ms", "cpu_p99_ms", "cpu_max_ms",
-                "cpu_timeouts", "cpu_excess_ms", "cpu_termination", "tail_cpu_ms", "process_cpu_ms", "peak_commit_bytes", "wall_timeout_cpu_ms", "illegal_actions"}
-    result = {k: result[k] for k in ("match_id", "map", "seed", "setup", "engine_sha256", "steps",
-                                      "ruling", "players") if k in result}
-    for p in result["players"]:
-        p.pop("stderr_tail", None)
-        p.pop("metrics", None)
-        p["faults"] = [{k: f[k] for k in ("code", "terminal", "tick") if k in f} for f in p["faults"]]
-        if "resources" in p:
-            p["resources"] = {k: v for k, v in p["resources"].items() if k in cpu_keys}
-    return result
+    from ai_arena.data import shareable_result
+    return shareable_result(result)
 
 
 def publish(root, output, db=None):
@@ -117,6 +110,9 @@ def publish(root, output, db=None):
                     or conn.execute("SELECT COUNT(*) FROM incidents").fetchone()[0]
                     or conn.execute("SELECT COUNT(*) FROM games").fetchone()[0] != len(doc["rows"])):
                 raise ValueError("wrong or incomplete results database, or unresolved incident")
+            if "distribution" in doc:
+                from .fleet import verify_merged
+                verify_merged(conn, doc, identity, s)
             judge = {k: identity[k] for k in ("engine", "players", "schedule", "execution")}
             if "referee" in doc:
                 from .solo import referee_profile

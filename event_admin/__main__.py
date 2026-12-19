@@ -58,6 +58,12 @@ def parser():
             p.add_argument("file", type=Path)
     p = add("build-worker", "job", "output")
     p.add_argument("--isolated-vm", action="store_true")
+    add("dispatch-nodes", "root", "output")
+    p = add("run-node", "folder", "db")
+    p.add_argument("--ticket-sha256", required=True)
+    p.add_argument("--limit", type=int)
+    p = add("merge-nodes", "root", "output")
+    p.add_argument("--part", nargs=2, metavar=("DB", "RECEIPT"), action="append", required=True)
     p = add("evaluate", "root")
     p.add_argument("--limit", type=int)
     p.add_argument("--db", type=Path)
@@ -116,6 +122,13 @@ def dispatch(a):
         if a.cmd == "build-export":
             return builder.export_build(a.root, a.seat, a.file)
         return builder.import_build(a.root, a.seat, a.file)
+    if a.cmd in ("dispatch-nodes", "run-node", "merge-nodes"):
+        from . import fleet
+        if a.cmd == "dispatch-nodes":
+            return fleet.dispatch(a.root, a.output)
+        if a.cmd == "run-node":
+            return fleet.evaluate(a.folder, a.db, a.ticket_sha256, a.limit)
+        return fleet.merge(a.root, a.output, a.part)
     from . import results
     if a.cmd == "evaluate":
         return results.evaluate(a.root, a.limit, a.db)

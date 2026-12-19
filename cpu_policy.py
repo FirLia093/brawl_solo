@@ -64,6 +64,17 @@ def primary_cores(machine):
     return list(by_core.values())
 
 
+def valid_core_set(machine, cpus):
+    """Either SMT sibling may be selected, but never both on the same physical core."""
+    cpus = list(cpus)
+    reserved = referee_mask(machine)
+    highest = max(row["efficiency_class"] for row in machine["topology"])
+    by_cpu = {row["cpu"]: row["core"] for row in machine["topology"]
+              if row["efficiency_class"] == highest and not reserved & (1 << row["cpu"])}
+    return (bool(cpus) and all(type(c) is int and c in by_cpu for c in cpus)
+            and len({by_cpu[c] for c in cpus}) == len(cpus))
+
+
 def referee_mask(machine):
     topology = machine["topology"]
     top_class = max(row["efficiency_class"] for row in topology)
@@ -85,6 +96,18 @@ def thread_affinity(mask):
         check(set_affinity(P(-2), previous))
 
 
+TIMING = "qpc-dispatch-v1"
+
+
+def valid_evidence(rows, n, ms):
+    return (isinstance(rows, list) and len(rows) == n and all(
+        isinstance(row, dict) and all(type(row.get(k)) is int for k in
+            ("inner_ns", "outer_ns", "cycles", "dispatch_cycles", "switches"))
+        and row["outer_ns"] >= row["inner_ns"] >= ms * 1_000_000
+        and row["cycles"] > 0 and row["dispatch_cycles"] > 0 and row["switches"] >= 0
+        for row in rows))
+
+
 def calibration_failures(doc):
     """Recompute admission from measurements; never trust the stored verdict alone."""
     failures = []
@@ -92,10 +115,15 @@ def calibration_failures(doc):
     def positive(value):
         return type(value) in (int, float) and isfinite(value) and value > 0
 
+    timed = doc.get("timing") == TIMING
+    if "timing" in doc and (not timed or doc.get("load_sync") != "barrier-v1"):
+        return ["unknown timing method"]
     samples = doc["samples"]
     if type(samples) is not int or samples < 8:
         return ["insufficient samples"]
     rates = doc["cycles_per_ms"]
+    if doc.get("load_sync") not in (None, "barrier-v1"):
+        return ["unknown simultaneous load measurement"]
     if not rates or any(set(doc[k]) != set(rates) for k in ("isolated_windows", "concurrent_measurements")):
         return ["incomplete core measurements"]
     for cpu, rate in rates.items():
@@ -104,6 +132,11 @@ def calibration_failures(doc):
         for mode in ("isolated_windows", "concurrent_measurements"):
             measurement = doc[mode][cpu]
             tag = f"{mode}/CPU{cpu}"
+            if not timed and ("fit" in measurement or any("evidence" in v for v in measurement["windows"].values())):
+                failures.append(tag + " missing timing method")
+            if mode == "concurrent_measurements" and doc.get("load_sync"):
+                if measurement.get("participants") != len(rates):
+                    failures.append(tag + " incomplete simultaneous load")
             fitted = measurement["rate"]
             if not positive(fitted):
                 failures.append(tag + " invalid rate")
@@ -114,10 +147,21 @@ def calibration_failures(doc):
             if len(ratios) != samples or not all(map(positive, ratios)):
                 failures.append(tag + " missing fit samples")
                 continue
+            if timed:
+                fit = measurement.get("fit")
+                if not valid_evidence(fit, samples, 35) or ratios != [
+                        2_000_000 * s["cycles"] / (s["inner_ns"] + s["outer_ns"]) for s in fit]:
+                    failures.append(tag + " fit evidence")
             if fitted != median(sorted(ratios)[samples//2:]) or (max(ratios)-min(ratios))/fitted >= .12:
                 failures.append(tag + " spread")
             for target in (2, 8, 10, 12, 18, 20, 22, 30):
-                values = measurement["windows"][str(target)]["process_ms_samples"]
+                window = measurement["windows"][str(target)]
+                values = window["process_ms_samples"]
+                if timed:
+                    evidence = window.get("evidence")
+                    if (not valid_evidence(evidence, samples, target)
+                            or values != [r["cycles"] / rate for r in evidence]):
+                        failures.append(f"{tag} {target} ms evidence")
                 if len(values) != samples or any(type(v) not in (int, float) or not isfinite(v) or v < 0 for v in values):
                     failures.append(f"{tag} {target} ms missing samples")
                     continue
@@ -132,9 +176,9 @@ def repeat_passed(doc):
     prior = doc.get("previous_run")
     if not prior or prior.get("passed") is not True or doc.get("passed") is not True:
         return False
-    if any(prior.get(key) != doc.get(key) for key in ("version", "host", "samples")):
+    if any(prior.get(key) != doc.get(key) for key in ("version", "host", "samples", "soak_seconds", "load_sync", "timing")):
         return False
-    if set(prior["cycles_per_ms"]) != set(doc["cycles_per_ms"]):
+    if list(prior["cycles_per_ms"]) != list(doc["cycles_per_ms"]):
         return False
     for mode in ("isolated_windows", "concurrent_measurements"):
         if any(prior[mode][cpu]["ratio_samples"] == doc[mode][cpu]["ratio_samples"]
@@ -143,22 +187,33 @@ def repeat_passed(doc):
     return not calibration_failures(prior) and not calibration_failures(doc)
 
 
+def require_current_timing(document):
+    """Old meters are for historical review and public developer rehearsals only."""
+    if document.get("timing") != TIMING or not repeat_passed(document):
+        raise ValueError("formal freeze requires two current measurements with dispatch evidence")
+
+
+def checked_rates(document, machine):
+    """Check recorded data offline. The executing judge must also match the live host."""
+    if document.get("version") != 2:
+        raise ValueError("current judge requires a version 2 calibration with raw samples")
+    if document["host"] != machine:
+        raise ValueError("CPU calibration is for a different host, OS, Python or available CPU topology")
+    rates = {int(k): v for k, v in document["cycles_per_ms"].items()}
+    if (list(map(str, rates)) != list(document["cycles_per_ms"])
+            or not valid_core_set(machine, rates)
+            or not all(type(x) in (int, float) and isfinite(x) and x > 0 for x in rates.values())):
+        raise ValueError("invalid rates or CPU assignment in calibration")
+    if document.get("passed") is not True or calibration_failures(document):
+        raise ValueError("CPU calibration did not pass the timing checks")
+    return rates
+
+
 class Calibration:
     def __init__(self, path: Path):
         self.document = json.loads(path.read_text(encoding="utf-8-sig"))
         self.machine = host()
-        if self.document.get("version") != 2:
-            raise ValueError("current judge requires a version 2 calibration with raw samples")
-        if self.document["host"] != self.machine:
-            raise ValueError("CPU calibration is for a different host, OS, Python or available CPU topology")
-        self.rates = {int(k): v for k, v in self.document["cycles_per_ms"].items()}
-        eligible = set(primary_cores(self.machine))
-        if not self.rates or not self.rates.keys() <= eligible or not all(
-            type(x) in (int, float) and isfinite(x) and x > 0 for x in self.rates.values()
-        ):
-            raise ValueError("invalid rates or CPU assignment in calibration")
-        if self.document.get("passed") is not True or calibration_failures(self.document):
-            raise ValueError("CPU calibration did not pass the timing checks")
+        self.rates = checked_rates(self.document, self.machine)
 
     def slots(self, seats, workers, *, exact=False, require_repeat=False):
         if require_repeat and not repeat_passed(self.document):

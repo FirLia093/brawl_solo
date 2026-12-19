@@ -47,6 +47,40 @@ class CpuPolicy(unittest.TestCase):
         with self.assertRaises(InfrastructureFailure):
             self.budget.account(0, 0)
 
+    def test_separate_wall_windows_and_stable_result_order(self):
+        from ai_arena.referee import _exchange
+        from unittest.mock import Mock
+        sessions = [Mock(), Mock()]
+        log = []
+        for i, session in enumerate(sessions):
+            session.send.side_effect = lambda data: log.append(data)
+            session.receive.side_effect = lambda start, end: (start, end)
+        with patch("ai_arena.referee.perf_counter", side_effect=[10, 11]):
+            replies = list(_exchange([0, 1], ["left", "right"], sessions, 250, first=1))
+        self.assertEqual(log, ["right", "left"])
+        self.assertEqual(replies, [(0, (11, 11.25)), (1, (10, 10.25))])
+
+    def test_writer_delay_and_unsolicited_reply(self):
+        from ai_arena.runner import PipeBot
+        from queue import Queue
+        from threading import Event
+        from unittest.mock import Mock
+        session = PipeBot.__new__(PipeBot)
+        session.offered, session.stdout, session.overflow = Queue(), Queue(), Event()
+        session.writer_closed, session.read_error, session.process = Event(), None, Mock()
+        session.process.poll.return_value = None
+        with patch("ai_arena.runner.time.perf_counter", return_value=21):
+            with self.assertRaisesRegex(RuntimeError, "host deadline"):
+                session.receive(20, 20.25)
+            for arrival, expected in [(20.36, "OK"), (20.1, "unsolicited_output"), (20.46, "timeout")]:
+                session.offered.put(20.2)
+                session.stdout.put((arrival, b"OK\n", None))
+                if expected == "OK":
+                    self.assertEqual(session.receive(20, 20.25), expected)
+                else:
+                    with self.assertRaisesRegex(BotFault, expected):
+                        session.receive(20, 20.25)
+
     def test_protocol_precedence(self):
         from tests.stub_adapter import SPEC
         game = load_game(SPEC.id, ["tests.stub_adapter"])
@@ -100,7 +134,7 @@ class SpawnSchedule(unittest.TestCase):
         maps, roster = ["solo_m04", "solo_m05", "solo_m06"], ["a","b","c"]
         for count in (1,6,9):
             rows = draw_solo(roster, maps, count, "commit")
-            doc = dict(version=4, roster=roster, maps=maps, variants=count, key="commit", rows=rows)
+            doc = dict(version=5, roster=roster, maps=maps, variants=count, key="commit", rows=rows)
             self.assertEqual(len(audit_solo(doc)), 3*3*count*20)
             self.assertEqual(block(rows[0]), block(rows[1]))
             rows[0]["seed"] ^= 1
@@ -108,9 +142,31 @@ class SpawnSchedule(unittest.TestCase):
                 audit_solo(doc)
 
 
+    def test_archived_and_current_seat_assignments(self):
+        maps = ["solo_m01"]
+        rows = draw_solo(["a","b"], maps, 1, "version-test", version=4)
+        doc = dict(key="version-test", version=4, roster=["a","b"], maps=maps, variants=1, rows=rows)
+        self.assertEqual(len(audit_solo(doc)), 20)
+        with self.assertRaisesRegex(ValueError, "swap protocol seats"):
+            audit_solo(doc | {"version":5})
+
+    def test_public_check_seed_grid(self):
+        from match import plan
+        args = SimpleNamespace(command="check", map="all", seed=None, seeds=[0, 1, 2**64-1],
+                               initial=None, side=None, hero=None, gadget=None, star=None, games=None)
+        rows = plan(args)
+        self.assertEqual(len(rows), 360)
+        self.assertEqual(len({(r.map,r.seed,r.hero,r.gadget,r.star,r.spawn_a) for r in rows}), 360)
+        for bad in ([], [0,0], [-1], [2**64]):
+            with self.assertRaises(ValueError):
+                plan(SimpleNamespace(**(vars(args) | {"seeds": bad})))
+        for extra in ({"seed": 0}, {"initial":"all"}):
+            with self.assertRaises(ValueError):
+                plan(SimpleNamespace(**(vars(args) | extra)))
+
     def test_event_map_roles(self):
         m, players = ["solo_m01"], ["a", "b"]
-        doc = dict(version=4, roster=players, maps=m, variants=1, key="x",
+        doc = dict(version=5, roster=players, maps=m, variants=1, key="x",
                    rows=draw_solo(players, m, 1, "x"), rehearsal=False)
         with self.assertRaisesRegex(ValueError, "blind"):
             audit_solo(doc)

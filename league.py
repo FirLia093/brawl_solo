@@ -15,7 +15,7 @@ from time import perf_counter
 import zlib
 
 import arena
-from ai_arena.data import encode, sha256, publish_replay
+from ai_arena.data import encode, sha256, publish_replay, guard_private_replay
 from ai_arena.registry import load_game
 from ai_arena.referee import Match, Player, play, Limits
 from ai_arena.runner import Artifact
@@ -41,6 +41,7 @@ def host_fingerprints():
         "legacy/analysis_scores.py",
         "legacy/diagnostics.py",
         "league.py",
+        "event_admin/fleet.py",
         "legacy/schedule.py",
     )
     hashes = {name: sha256((base / name).read_bytes()) for name in files}
@@ -139,7 +140,7 @@ def seal(args):
 def unpack(path):
     data = gzip.decompress(path.read_bytes())
     doc = json.loads(data)
-    if doc.get("version") in (3, 4):
+    if doc.get("version") in (3, 4, 5):
         from event_admin.solo import audit_solo
         audit_solo(doc)
     else:
@@ -236,22 +237,24 @@ def _evaluate(row, slot):
 
 def run(args):
     doc, digest = unpack(args.schedule)
+    if "distribution" in doc:
+        raise ValueError("distributed draws require a verified node ticket")
     paths = json.loads(args.players.read_text(encoding="utf-8-sig"))
-    modern = doc.get("version") in (3, 4)
+    modern = doc.get("version") in (3, 4, 5)
     if set(paths) != set(doc["roster"] if modern else ROSTER):
         raise ValueError("artifact roster differs from the sealed roster")
     if modern and not getattr(args, "event_identity", None):
-        raise ValueError("use the organizer CLI to evaluate a v3 event")
+        raise ValueError("use the organizer CLI to evaluate a frozen Solo event")
     artifacts = {name: Artifact.read(args.players.parent / path) if path is not None or not modern else None
                  for name, path in paths.items()}
     isolated = args.isolated_windows
     execution = EXECUTION if isolated else "trusted-local"
     registered = registered_game()
-    if doc.get("version") in (2, 3, 4) and (
+    if doc.get("version") in (2, 3, 4, 5) and (
         doc["rules"] != registered.fingerprint or doc["host"] != host_fingerprints()
     ):
         raise ValueError("the sealed rules or organizer implementation changed")
-    if isolated and doc.get("version") not in (2, 3, 4):
+    if isolated and doc.get("version") not in (2, 3, 4, 5):
         raise ValueError("isolated matches require a rule-bound schedule")
     limits = Limits(args.init_ms, args.step_ms)
     if isolated and (args.calibration is None or limits != WALL_LIMITS):
@@ -277,7 +280,7 @@ def run(args):
     )
     if isolated:
         ident.update(calibration_sha256=meter_hash,
-                     core_assignment="paired-physical-v1" if doc.get("version") == 4 else "match-hash-v1",
+                     core_assignment="paired-physical-v1" if doc.get("version") in (4, 5) else "match-hash-v1",
                      cpu_slots=slots, executor=executor, host=doc["host"])
         # JSON represents the slot tuples as lists.
         ident = json.loads(encode(ident))
@@ -416,7 +419,7 @@ def _run_batch(args, conn, doc, ident, artifacts, limits, slots, executor, *, on
 
 def score(args):
     doc, digest = unpack(args.schedule)
-    if doc.get("version") in (3, 4):
+    if doc.get("version") in (3, 4, 5):
         raise ValueError("use the organizer CLI to export and verify v3 results")
     conn = connect(args.db)
     info = identity(conn)
@@ -464,29 +467,38 @@ def replay(args):
     if not record:
         raise ValueError("unknown match")
     result = json.loads(record[0])
-    for player in result["players"]:
-        player.get("resources", {}).pop("meter_trace", None)
+    private = getattr(args, "private", False)
+    guard_private_replay(result["map"], args.output, private)
     if result.get("ruling") == "entrant_forfeit":
         raise ValueError("administratively resolved match has no replay")
     registered = load_game("brawl_solo", ["adapter"])
     if result["engine_sha256"] != registered.fingerprint:
         raise ValueError("rules fingerprint mismatch")
+    initial, frames = verify_tape(result, record[1], capture=True)
+    publish_replay(args.output, dict(replay_version=2 if "setup" in result else 1, initial=initial, frames=frames, result=result), private=private)
+    return dict(file=str(args.output), steps=len(frames))
+
+
+def verify_tape(result, tape, *, capture=False):
+    """Re-run authoritative physics. Merge checks can omit the visualization snapshots."""
+    registered = registered_game()
     game = registered.create(result["map"], result["seed"], len(result["players"]), **({"setup": result["setup"]} if "setup" in result else {}))
-    initial = game.snapshot()
+    initial = game.snapshot() if capture else None
     frames = []
-    for tick, actions in enumerate(json.loads(zlib.decompress(record[1]))):
+    history = json.loads(zlib.decompress(tape))
+    for tick, actions in enumerate(history):
         if game.finished() or [i for i, _ in actions] != list(game.active_seats()):
             raise ValueError("unexpected action frame")
         events = game.step(dict(actions))
-        frames.append(dict(tick=tick, actions=actions, events=events, state=game.snapshot()))
+        if capture:
+            frames.append(dict(tick=tick, actions=actions, events=events, state=game.snapshot()))
     if (
         not game.finished()
-        or len(frames) != result["steps"]
+        or len(history) != result["steps"]
         or game.scores() != [p["score"] for p in result["players"]]
     ):
         raise ValueError("action tape disagrees with result")
-    publish_replay(args.output, dict(replay_version=2 if "setup" in result else 1, initial=initial, frames=frames, result=result))
-    return dict(file=str(args.output), steps=len(frames))
+    return initial, frames
 
 
 def main():
@@ -517,6 +529,7 @@ def main():
     cmd = subs.add_parser("replay")
     cmd.add_argument("db", type=Path)
     cmd.add_argument("id")
+    cmd.add_argument("--private", action="store_true", help="allow private maps in an external organizer directory")
     cmd.add_argument("output", type=Path)
     args = cli.parse_args()
     if args.cmd in ("seal", "run"):
@@ -525,7 +538,7 @@ def main():
         cli.error("invalid batch size")
     if args.cmd == "check":
         doc, digest = unpack(args.schedule)
-        result = (dict(matches=len(doc["rows"])) if doc.get("version") in (3, 4) else audit(doc["rows"], doc["profile"])) | dict(commitment=digest)
+        result = (dict(matches=len(doc["rows"])) if doc.get("version") in (3, 4, 5) else audit(doc["rows"], doc["profile"])) | dict(commitment=digest)
     else:
         result = {"seal": seal, "run": run, "score": score, "replay": replay}[args.cmd](args)
     print(json.dumps(result, ensure_ascii=True))

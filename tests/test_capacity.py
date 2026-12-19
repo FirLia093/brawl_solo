@@ -14,21 +14,38 @@ from tools.bench_referee import benchmark_rows
 
 class CapacityTests(unittest.TestCase):
     def test_all_formal_blocks_have_equal_core_exposure(self):
+        for seeds in (4, 6):
+            with self.subTest(seeds=seeds):
+                self.check_core_exposure(seeds)
+
+    def check_core_exposure(self, seeds):
         roster = [str(i) for i in range(10)]
-        rows = draw_solo(roster, ["solo_m04", "solo_m05", "solo_m06"], 6, "audit")
+        rows = draw_solo(roster, ["solo_m04", "solo_m05", "solo_m06"], seeds, "audit")
         assignments = list(slot_assignments(rows, 2))
-        self.assertEqual(len(assignments), 32400)
+        self.assertEqual(len(assignments), 5400 * seeds)
+        from ai_arena.referee import first_request_seat
         exposure = {name: [0]*4 for name in roster}
+        asked_first = dict.fromkeys(roster, 0)
         for (slot, a), (other, b) in zip(assignments[::2], assignments[1::2]):
             self.assertEqual((slot, a["pair_id"]), (other, b["pair_id"]))
+            for row in (a, b):
+                initial = first_request_seat(row["setup"])
+                asked_first[row["seats"][initial]] += 1
+                self.assertEqual(first_request_seat(row["setup"], 1), 1 - initial)
+            self.assertNotEqual(a["seats"][first_request_seat(a["setup"])],
+                                b["seats"][first_request_seat(b["setup"])])
             cores = (2*slot, 2*slot+1)
             first = paired_slot(a["id"], a["seats"], cores)
             second = paired_slot(b["id"], b["seats"], cores)
-            self.assertEqual(first, second[::-1])
-            for name, x, y in zip(a["seats"], first, second):
+            self.assertEqual(a["seats"], b["seats"][::-1])
+            by_player = dict(zip(b["seats"], second))
+            for name, x in zip(a["seats"], first):
+                y = by_player[name]
+                self.assertNotEqual(x, y)
                 exposure[name][x] += 1
                 exposure[name][y] += 1
-        self.assertTrue(all(v == [1620]*4 for v in exposure.values()))
+        self.assertEqual(set(asked_first.values()), {540 * seeds})
+        self.assertTrue(all(v == [270 * seeds]*4 for v in exposure.values()))
 
     def test_bench_has_complete_same_map_pairs(self):
         maps = ["solo_m01", "solo_m02", "solo_m03"]
@@ -36,7 +53,8 @@ class CapacityTests(unittest.TestCase):
         self.assertEqual(len({(r["map"],r["setup"]["hero"],r["setup"]["kit"]) for r in rows}), 60)
         for a, b in zip(rows[::2], rows[1::2]):
             self.assertEqual((a["map"],a["seed"],a["pair_id"]), (b["map"],b["seed"],b["pair_id"]))
-            self.assertEqual(a["setup"]["spawn_indices"], b["setup"]["spawn_indices"][::-1])
+            self.assertEqual(a["setup"], b["setup"])
+            self.assertEqual(a["seats"], b["seats"][::-1])
         sample = benchmark_rows(2, 12, maps)
         self.assertEqual({row["map"] for row in sample}, set(maps))
         self.assertEqual({row["setup"]["hero"] for row in sample}, set(range(5)))

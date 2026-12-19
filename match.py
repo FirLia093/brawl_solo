@@ -16,7 +16,7 @@ from time import perf_counter
 from uuid import uuid4
 
 import build
-from ai_arena.data import publish_replay, read_document, sha256
+from ai_arena.data import publish_replay, read_document, sha256, shareable_result
 from ai_arena.referee import Match, Player, play, verify_replay
 from ai_arena.registry import load_game
 from ai_arena.runner import Artifact
@@ -75,10 +75,15 @@ def resolve(name, role, mode):
 
 
 def plan(args):
-    seed = args.seed if args.seed is not None else 0
-    if not 0 <= seed < 2**64:
-        raise ValueError("seed must be uint64")
-    initial, kit, heroes, sides = seed, 0, [0, 0], [0, 1]
+    seeds = getattr(args, "seeds", None)
+    if sum(x is not None for x in (seeds, args.seed, args.initial)) > 1:
+        raise ValueError("choose one of --seed, --seeds and --initial")
+    if seeds is None:
+        seeds = ([args.seed] if args.seed is not None else list(range(6)) if args.initial == "all"
+                 else [int(args.initial or 0)])
+    if not seeds or any(type(s) != int or not 0 <= s < 2**64 for s in seeds) or len(set(seeds)) != len(seeds):
+        raise ValueError("expected distinct uint64 seeds")
+    kit, heroes, sides = 0, [0, 0], [0, 1]
     first_side = sides[0] if args.side is None else args.side
     check = args.command == "check"
     compare = args.command == "compare"
@@ -95,7 +100,7 @@ def plan(args):
         maps, select(args.hero, "all" if check or compare else heroes[0], range(len(HERO_CATALOG))),
         select(args.gadget, "all" if all_kits else kit // 2 + 1, (1, 2)),
         select(args.star, "all" if all_kits else kit % 2 + 1, (1, 2)),
-        select(args.initial, initial, range(6)),
+        seeds,
     ))
     swapped = check or compare or (batch and not args.no_swap)
     width = 2 if swapped else 1
@@ -107,7 +112,7 @@ def plan(args):
     setups = []
     for pair in range(games // width):
         map_id, hero, gadget, star, variant = settings[pair % len(settings)]
-        if batch and args.initial is None and args.seed is None:
+        if batch and args.initial is None and args.seed is None and getattr(args, "seeds", None) is None:
             variant += pair // len(settings)
         setup_seed = variant
         for flipped in range(width):
@@ -321,12 +326,14 @@ def replay_command(args):
         if marked != [{key: p[key] for key in item}
                       for p, item in zip(regraded["players"], marked)]:
             raise ValueError("回放技术弃权积分不一致")
-    if args.result and read_document(args.result) != result:
-        raise ValueError("回放结果与指定的主办方记录不一致")
+    if args.result:
+        trusted = read_document(args.result)
+        if trusted != result and shareable_result(trusted, replay=True) != result:
+            raise ValueError("回放结果与指定的主办方记录不一致")
     if not args.verify_only:
         name = args.file.name.removesuffix(".gz").removesuffix(".json") + ".html"
         output = args.html or args.file.with_name(name)
-        export(replay, output)
+        export(replay, output, private=getattr(args, "private", False))
         print(f"浏览器打开 {output.resolve()}")
     print(f"复算通过 · {result['match_id']} · {result['steps']} 步 · SHA-256 {digest}")
     return 0
@@ -351,9 +358,12 @@ def main():
         cmd.add_argument("--mode", choices=("fast", "formal"), default="fast")
         cmd.add_argument("--calibration", type=Path, default=Path("calibration.json"))
         cmd.add_argument("--map", choices=(*PUBLIC_MAPS, *(("all",) if name in ("duel", "compare", "check") else ())))
-        cmd.add_argument("--seed", type=int, help="非负裁判初态种子")
+        seed_options = cmd.add_mutually_exclusive_group()
+        if name in ("duel", "compare", "check"):
+            seed_options.add_argument("--seeds", type=int, nargs="+", help="同图共同测试种子列表，逐一完整换边")
+        seed_options.add_argument("--seed", type=int, help="非负裁判初态种子")
         cmd.add_argument("--side", type=int, choices=(0, 1), help="A 在首局的出生侧")
-        cmd.add_argument("--initial", choices=tuple(map(str, range(6))) + (
+        seed_options.add_argument("--initial", choices=tuple(map(str, range(6))) + (
             ("all",) if name in ("duel", "compare", "check") else ()))
         if name != "check":
             also_all = ("all",) if name in ("duel", "compare") else ()
@@ -377,6 +387,7 @@ def main():
     render = cmd.add_mutually_exclusive_group()
     render.add_argument("--html", type=Path)
     render.add_argument("--verify-only", action="store_true")
+    cmd.add_argument("--private", action="store_true", help="在主办私有目录渲染隐藏图")
     cmd.add_argument("--sha256", help="主办方发布的回放文件 SHA-256")
     cmd.add_argument("--result", type=Path, help="可信裁判结果 JSON")
     args = parser.parse_args()

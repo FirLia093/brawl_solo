@@ -1,0 +1,281 @@
+{
+  "date": "2026-12-12",
+  "cpu": "Intel(R) Core(TM) i9-14900HX",
+  "windows": [
+    10,
+    0,
+    26200,
+    9974
+  ],
+  "python": "3.12.7",
+  "quad_calibration": [
+    [
+      "isolated_windows/CPU0 spread",
+      "concurrent_measurements/CPU0 spread",
+      "concurrent_measurements/CPU0 10 ms",
+      "concurrent_measurements/CPU2 spread",
+      "isolated_windows/CPU4 12 ms",
+      "concurrent_measurements/CPU4 spread",
+      "concurrent_measurements/CPU4 12 ms",
+      "isolated_windows/CPU6 12 ms",
+      "concurrent_measurements/CPU6 rate",
+      "concurrent_measurements/CPU6 spread",
+      "concurrent_measurements/CPU6 10 ms",
+      "concurrent_measurements/CPU6 12 ms",
+      "isolated_windows/CPU8 spread",
+      "isolated_windows/CPU8 10 ms",
+      "isolated_windows/CPU12 10 ms",
+      "isolated_windows/CPU12 12 ms",
+      "concurrent_measurements/CPU14 spread",
+      "concurrent_measurements/CPU14 12 ms"
+    ]
+  ],
+  "long-medium": {
+    "4": {
+      "matches": 24,
+      "ticks": 24104,
+      "wall_seconds": 27.115829900023527,
+      "bot_mean_step_ms": 2.965466688444058,
+      "private_meter_replies": 48256,
+      "physical_scores_sha256": "b11901b62827f40c0827c31811b16d2cd92c20a7192b8878df9d3e9832f97e42",
+      "replay_verifications": 1,
+      "replay_verification_seconds": 0.177967700001318,
+      "core_pairs_checked": 12,
+      "cpu_timeouts": 3,
+      "faults": {
+        "cpu_timeout": 3
+      },
+      "terminations": {},
+      "runtime_core_counts": {
+        "0": {
+          "2": 3,
+          "0": 3,
+          "6": 3,
+          "4": 3,
+          "10": 3,
+          "8": 3,
+          "14": 3,
+          "12": 3
+        },
+        "1": {
+          "0": 3,
+          "2": 3,
+          "4": 3,
+          "6": 3,
+          "8": 3,
+          "10": 3,
+          "12": 3,
+          "14": 3
+        }
+      },
+      "hours_21600": 6.778957475005882,
+      "database_sha256": "726f2e698941e5ca1fc3b6a18bb0b0186b12daa5f928a03995449901d66faa84",
+      "calibration_sha256": "66e0067d83b743c4b1f4a54678fa3f74728eb20819a1316f9b0779fe4a466313",
+      "bot_sha256": "705dc91641d9862b6074c5beaac52ebdca1aa6d831bfbfd365f7548f73c14f53",
+      "measurement_only": true,
+      "repeat_qualified": false,
+      "same_binary_as_dec10": false,
+      "same_physical_scores_as_dec10": true,
+      "same_binary_as_one_worker": true,
+      "same_scores_as_one_worker": true,
+      "speedup_vs_one_worker": 3.6450687205387196
+    },
+    "2": {
+      "matches": 24,
+      "ticks": 24104,
+      "wall_seconds": 58.74530939999386,
+      "bot_mean_step_ms": 2.766686129714315,
+      "private_meter_replies": 48256,
+      "physical_scores_sha256": "b11901b62827f40c0827c31811b16d2cd92c20a7192b8878df9d3e9832f97e42",
+      "replay_verifications": 1,
+      "replay_verification_seconds": 0.17165530001511797,
+      "core_pairs_checked": 12,
+      "cpu_timeouts": 0,
+      "faults": {},
+      "terminations": {},
+      "runtime_core_counts": {
+        "0": {
+          "10": 6,
+          "8": 6,
+          "14": 6,
+          "12": 6
+        },
+        "1": {
+          "8": 6,
+          "10": 6,
+          "12": 6,
+          "14": 6
+        }
+      },
+      "hours_21600": 14.686327349998464,
+      "database_sha256": "0c9b7aa7afcff08a5b5c0c528eda662b2423c64746f1e370ec5ce68c99c5ff5e",
+      "calibration_sha256": "fea122df5991887503ee2b3b30b656632c7b1ec9c1f049f44bcf50db6c889cb5",
+      "bot_sha256": "705dc91641d9862b6074c5beaac52ebdca1aa6d831bfbfd365f7548f73c14f53",
+      "measurement_only": true,
+      "repeat_qualified": false,
+      "same_binary_as_dec10": false,
+      "same_physical_scores_as_dec10": true,
+      "same_binary_as_one_worker": true,
+      "same_scores_as_one_worker": true,
+      "speedup_vs_one_worker": 1.682501367505516
+    },
+    "1": {
+      "matches": 24,
+      "ticks": 24104,
+      "wall_seconds": 98.83906340002432,
+      "bot_mean_step_ms": 2.7449296270899737,
+      "private_meter_replies": 48256,
+      "physical_scores_sha256": "b11901b62827f40c0827c31811b16d2cd92c20a7192b8878df9d3e9832f97e42",
+      "replay_verifications": 1,
+      "replay_verification_seconds": 0.16598719998728484,
+      "core_pairs_checked": 12,
+      "cpu_timeouts": 0,
+      "faults": {},
+      "terminations": {},
+      "runtime_core_counts": {
+        "0": {
+          "14": 12,
+          "12": 12
+        },
+        "1": {
+          "12": 12,
+          "14": 12
+        }
+      },
+      "hours_21600": 24.70976585000608,
+      "database_sha256": "32d88f1f48dfdf9a33acf8fa8e43cbdd9f3dfc26df2e970acbd3d5d2393b9bb6",
+      "calibration_sha256": "1caf8d61ac4eddd9e833b0430e1c1bc0df016e6e4f60fced36a691398dcaa66f",
+      "bot_sha256": "705dc91641d9862b6074c5beaac52ebdca1aa6d831bfbfd365f7548f73c14f53",
+      "measurement_only": false,
+      "repeat_qualified": true,
+      "same_binary_as_dec10": false,
+      "same_physical_scores_as_dec10": true,
+      "same_binary_as_one_worker": true,
+      "same_scores_as_one_worker": true,
+      "speedup_vs_one_worker": 1.0
+    }
+  },
+  "template": {
+    "1": {
+      "matches": 120,
+      "ticks": 19688,
+      "wall_seconds": 57.194201999984216,
+      "bot_mean_step_ms": 0.08333332908048538,
+      "private_meter_replies": 39616,
+      "physical_scores_sha256": "d1ff75d6efd8b606d855e0b43767560fba1183b383de27fa62ad2cfc01d6ad6e",
+      "replay_verifications": 120,
+      "replay_verification_seconds": 5.894280200009234,
+      "core_pairs_checked": 60,
+      "cpu_timeouts": 0,
+      "faults": {},
+      "terminations": {},
+      "runtime_core_counts": {
+        "0": {
+          "14": 60,
+          "12": 60
+        },
+        "1": {
+          "12": 60,
+          "14": 60
+        }
+      },
+      "hours_21600": 2.859710099999211,
+      "database_sha256": "3426c8943f59076870545bd25fc72ce760e27adf780e7bb41dec7baf9d50f5d9",
+      "calibration_sha256": "1caf8d61ac4eddd9e833b0430e1c1bc0df016e6e4f60fced36a691398dcaa66f",
+      "bot_sha256": "1262635ea76cf418dccf4456b7f46b7d0e16ff99185318357a2c12fd1a2fe222",
+      "measurement_only": false,
+      "repeat_qualified": true,
+      "same_binary_as_dec10": false,
+      "same_physical_scores_as_dec10": true,
+      "same_binary_as_one_worker": true,
+      "same_scores_as_one_worker": true,
+      "speedup_vs_one_worker": 1.0
+    },
+    "2": {
+      "matches": 120,
+      "ticks": 19688,
+      "wall_seconds": 35.4532985999831,
+      "bot_mean_step_ms": 0.07388687378302987,
+      "private_meter_replies": 39616,
+      "physical_scores_sha256": "d1ff75d6efd8b606d855e0b43767560fba1183b383de27fa62ad2cfc01d6ad6e",
+      "replay_verifications": 120,
+      "replay_verification_seconds": 5.972325399983674,
+      "core_pairs_checked": 60,
+      "cpu_timeouts": 0,
+      "faults": {},
+      "terminations": {},
+      "runtime_core_counts": {
+        "0": {
+          "10": 30,
+          "8": 30,
+          "14": 30,
+          "12": 30
+        },
+        "1": {
+          "8": 30,
+          "10": 30,
+          "12": 30,
+          "14": 30
+        }
+      },
+      "hours_21600": 1.772664929999155,
+      "database_sha256": "7a86db8f48c80db981928120493e2abf87d07ed67d5c72efd158af65aae48e83",
+      "calibration_sha256": "fea122df5991887503ee2b3b30b656632c7b1ec9c1f049f44bcf50db6c889cb5",
+      "bot_sha256": "1262635ea76cf418dccf4456b7f46b7d0e16ff99185318357a2c12fd1a2fe222",
+      "measurement_only": true,
+      "repeat_qualified": false,
+      "same_binary_as_dec10": false,
+      "same_physical_scores_as_dec10": true,
+      "same_binary_as_one_worker": true,
+      "same_scores_as_one_worker": true,
+      "speedup_vs_one_worker": 1.613226533454675
+    },
+    "4": {
+      "matches": 120,
+      "ticks": 19688,
+      "wall_seconds": 18.840775700024096,
+      "bot_mean_step_ms": 0.06330833647116779,
+      "private_meter_replies": 39616,
+      "physical_scores_sha256": "d1ff75d6efd8b606d855e0b43767560fba1183b383de27fa62ad2cfc01d6ad6e",
+      "replay_verifications": 120,
+      "replay_verification_seconds": 5.898550400015665,
+      "core_pairs_checked": 60,
+      "cpu_timeouts": 0,
+      "faults": {},
+      "terminations": {},
+      "runtime_core_counts": {
+        "0": {
+          "2": 15,
+          "0": 15,
+          "6": 15,
+          "4": 15,
+          "10": 15,
+          "8": 15,
+          "14": 15,
+          "12": 15
+        },
+        "1": {
+          "0": 15,
+          "2": 15,
+          "4": 15,
+          "6": 15,
+          "8": 15,
+          "10": 15,
+          "12": 15,
+          "14": 15
+        }
+      },
+      "hours_21600": 0.9420387850012049,
+      "database_sha256": "88ca80cf8ea1a093610e2e69d277114aabaafa3f216bd15f7c31664ea45cd8b4",
+      "calibration_sha256": "66e0067d83b743c4b1f4a54678fa3f74728eb20819a1316f9b0779fe4a466313",
+      "bot_sha256": "1262635ea76cf418dccf4456b7f46b7d0e16ff99185318357a2c12fd1a2fe222",
+      "measurement_only": true,
+      "repeat_qualified": false,
+      "same_binary_as_dec10": false,
+      "same_physical_scores_as_dec10": true,
+      "same_binary_as_one_worker": true,
+      "same_scores_as_one_worker": true,
+      "speedup_vs_one_worker": 3.035660681418285
+    }
+  }
+}

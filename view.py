@@ -4,14 +4,14 @@ import argparse
 import json
 from pathlib import Path
 import arena
-from ai_arena.data import read_document
+from ai_arena.data import read_document, guard_private_replay
 from ai_arena.referee import verify_replay
 from ai_arena.registry import load_game
 from hero_catalog import HERO_CATALOG
 from engine.rules import HEROES
 
 
-def export(replay, path, controller_names=None):
+def export(replay, path, controller_names=None, *, private=False):
     if controller_names is None:
         controller_names = {}
     if not isinstance(controller_names, dict) or any(
@@ -20,6 +20,7 @@ def export(replay, path, controller_names=None):
         raise ValueError("expected an object mapping contestant IDs to nonempty controller names")
     registered = load_game("brawl_solo", ["adapter"])
     result = verify_replay(replay, registered)
+    guard_private_replay(result["map"], path, private)
     n = len(result["players"])
     game = registered.create(result["map"], result["seed"], n, **({"setup": result["setup"]} if "setup" in result else {}))
 
@@ -58,8 +59,9 @@ def export(replay, path, controller_names=None):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("replay", type=Path)
+    p.add_argument("--private", action="store_true", help="render a private map outside the checkout")
     p.add_argument("output", type=Path)
     p.add_argument("--controllers", type=Path, help="JSON object mapping contestant IDs to display names")
     a = p.parse_args()
     names = json.loads(a.controllers.read_text(encoding="utf-8-sig")) if a.controllers else {}
-    export(read_document(a.replay), a.output, names)
+    export(read_document(a.replay), a.output, names, private=a.private)

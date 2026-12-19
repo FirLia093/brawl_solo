@@ -42,8 +42,8 @@
       "layout_sha256": ""
     }
   },
-  "initial_states": 6,
-  "games": 720,
+  "initial_states": 4,
+  "games": 480,
   "workers": 1,
   "toolchain": {
     "kind": "msvc-x64",
